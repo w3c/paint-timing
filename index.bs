@@ -186,8 +186,6 @@ An [=/element=] |el| is <dfn>paintable</dfn> when all of the following apply:
 
     NOTE: As a general rule, an [=/element=] is paintable if it is within the viewport, or can potentially be in the viewport as a result of scrolling or zooming.
 
-<dfn export>First paint</dfn> entry contains a {{DOMHighResTimeStamp}} reporting the time when the user agent first rendered after navigation. This excludes the default background paint, but includes non-default background paint and the enclosing box of a [=paintable=] iframe. This is the first key moment developers care about in page load – when the user agent has started to render the page.
-
 A [=browsing context=] |ctx| is <dfn>paint-timing eligible</dfn> when one of the following apply:
 * |ctx| is a [=top-level browsing context=].
 * |ctx| is a [=nested browsing context=], and the user agent has configured |ctx| to report paint timing.
@@ -365,6 +363,18 @@ To <dfn>process an image that finished loading</dfn> given an {{Element}} |eleme
 
 Reporting paint timing {#sec-reporting-paint-timing}
 --------------------------------------------------------
+<h4 dfn export>First Paint</h4>
+<div algorithm="Should report first paint">
+    To know whether [=Document=] |document| <dfn>should report first paint</dfn>, perform the following steps:
+    1. If |document|'s [=set of previously reported paints=] contains <code>"first-paint"</code>, then return false.
+    1. If |document| contains at least one [=/element=] that is [=paintable=], then return true.
+    1. Otherwise, return false.
+
+    NOTE: [=First paint=] excludes the default background paint, but includes non-default background paint with [=used value|used=] [=opacity=] greater than zero.
+    
+    NOTE: [=First paint=] includes the enclosing box of a [=paintable=] iframe.
+
+</div>
 
 <h4 dfn export>First Contentful Paint</h4>
 <div algorithm="Should report first contentful paint">
@@ -391,15 +401,11 @@ Reporting paint timing {#sec-reporting-paint-timing}
         1. If |element|'s <a>set of owned text nodes</a> is empty, continue.
         1. [=set/Append=] |element| to |doc|'s <a>set of elements with rendered text</a>.
         1. [=set/Append=] |element| to |paintedTextNodes|.
-    1. Let |reportedPaints| be the |document|'s [=set of previously reported paints=].
     1. Let |frameTimingInfo| be |document|'s [=current frame timing info=].
     1. Set |document|'s [=current frame timing info=] to null.
     1. Let |flushPaintTimings| be the following steps:
-        1. If |reportedPaints| does not contain <code>"first-paint"</code>, and the user agent is configured to mark [=first paint=], then [=report paint timing=] given |document|, <code>"first-paint"</code>, and |paintTimingInfo|.
-
-            NOTE: [=First paint=] excludes the default background paint, but includes non-default background paint.
-
-                ISSUE: This should be turned into a normative note.
+        1. If |document| [=should report first paint=], then:
+            1. [=Report paint timing=] given |document|, <code>"first-paint"</code>, and |paintTimingInfo|.
 
         1. If |document| [=should report first contentful paint=], then:
             1. [=Report paint timing=] given |document|, <code>"first-contentful-paint"</code>, and |paintTimingInfo|.
