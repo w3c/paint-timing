@@ -19,6 +19,7 @@ spec:dom; type:dfn; text:descendant
 spec:dom; type:dfn; for:/; text:document
 spec:dom; type:dfn; text:element
 spec:css2; type:property; text:visibility
+spec:performance-timeline; type:attribute; text:navigationId
 </pre>
 <pre class=anchors>
 urlPrefix: https://html.spec.whatwg.org/multipage/images.html
@@ -68,6 +69,9 @@ urlPrefix: https://wicg.github.io/element-timing/; spec: ELEMENT-TIMING
 urlPrefix: https://w3c.github.io/long-animation-frames/; spec: LONG-ANIMATION-FRAME
     type: dfn; url:#queue-a-long-animation-frame-entry; text: Queue a long animation frame entry
     type: dfn; text: current frame timing info
+urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELINE
+    type: dfn; for: Window; text: current navigation id; url: #dfn-current-navigation-id
+    type: dfn; for: PerformanceEntry; text: navigation id; url: #dfn-navigation-id
 </pre>
 
 Introduction {#intro}
@@ -232,7 +236,7 @@ Objects including the {{PaintTimingMixin}} interface mixin have an associated <d
     : <dfn>rendering update end time</dfn>
     :: A {{DOMHighResTimeStamp}}
     : <dfn>implementation-defined presentation time</dfn>
-    :: Null or a {{DOMHighResTimeStamp}}
+    :: Null or a {{DOMHighResTimeStamp}}, initially null
 </dl>
 
 The {{PaintTimingMixin/paintTime}} attribute's getter step is to return [=/this=]'s [=PaintTimingMixin/paint timing info=]'s [=paint timing info/rendering update end time=].
@@ -259,7 +263,7 @@ The {{PerformancePaintTiming}} interface {#sec-PerformancePaintTiming}
     * <code>"first-paint"</code>: for [=first paint=]
     * <code>"first-contentful-paint"</code>: for [=first contentful paint=]
 * The {{PerformanceEntry/entryType}} attribute's getter must return <code>"paint"</code>.
-* The {{PerformanceEntry/startTime}} attribute's getter must return a {{DOMHighResTimeStamp}} of when the paint occurred.
+* The {{PerformanceEntry/startTime}} attribute's getter must return the [=default paint timestamp=] for [=/this=]'s [=PaintTimingMixin/paint timing info=].
 * The {{PerformanceEntry/duration}} attribute's getter must return 0.
 * When <dfn for="PerformancePaintTiming" export>toJSON</dfn> is called, run the [=default toJSON steps=] for {{PerformancePaintTiming}}.
 
@@ -332,6 +336,8 @@ Each {{Document}} has an <dfn>images pending rendering</dfn>, which is a [=/list
 
 Each {{Document}} has a <dfn>set of elements with rendered text</dfn>, which is an [=ordered set=] of {{Element}}s, initially empty.
 
+Each {{Document}} has a <dfn>pending paint-timed entries</dfn>, which is a [=/list=] of {{PerformanceEntry}} objects, initially empty.
+
 <h4 id="sec-modifications-CSS">Modifications to the CSS specification</h4>
 
 Whenever an <a>image request</a> in an {{Element}} <em>element</em>'s <a>associated background image requests</a> becomes <a>completely available</a>, run the algorithm to <a>process an image that finished loading</a> with <em>element</em> and <a>image request</a> as inputs.
@@ -366,6 +372,7 @@ Reporting paint timing {#sec-reporting-paint-timing}
 <h4 dfn export>First Paint</h4>
 <div algorithm="Should report first paint">
     To know whether [=Document=] |document| <dfn>should report first paint</dfn>, perform the following steps:
+    1. If the user agent is not configured to mark [=first paint=], then return false.
     1. If |document|'s [=set of previously reported paints=] contains <code>"first-paint"</code>, then return false.
     1. If |document| contains at least one [=/element=] that is [=paintable=], then return true.
     1. Otherwise, return false.
@@ -390,6 +397,9 @@ Reporting paint timing {#sec-reporting-paint-timing}
     When asked to [=mark paint timing=] given a [=Document=] |document| as input, perform the following steps:
     1. If the [=document=]'s [=Document/browsing context=] is not [=paint-timing eligible=], return.
     1. Let |paintTimingInfo| be a new [=/paint timing info=], whose [=rendering update end time=] is the [=current high resolution time=] given |document|'s [=relevant global object=].
+
+        NOTE: Steps 1–2 capture the timestamp at the start of the paint phase (the end of script, style, and layout work in [=update the rendering=]), whereas the following steps observe the results of painting |document|. The HTML Standard does not currently define a distinct paint step separating these phases in [=update the rendering=]; see <a href="https://github.com/w3c/paint-timing/issues/126">issue #126</a>.
+
     1. Let |paintedImages| be a new [=ordered set=]
     1. Let |paintedTextNodes| be a new [=ordered set=]
     1. For each |record| in |doc|'s [=images pending rendering=] list:
@@ -403,47 +413,69 @@ Reporting paint timing {#sec-reporting-paint-timing}
         1. [=set/Append=] |element| to |paintedTextNodes|.
     1. Let |frameTimingInfo| be |document|'s [=current frame timing info=].
     1. Set |document|'s [=current frame timing info=] to null.
+    1. If |document| [=should report first paint=], then:
+        1. [=Report paint timing=] given |document| and <code>"first-paint"</code>.
+
+    1. If |document| [=should report first contentful paint=], then:
+        1. [=Report paint timing=] given |document| and <code>"first-contentful-paint"</code>.
+
+        NOTE: A parent frame should not be aware of the paint events from its child iframes, and vice versa. This means that a frame that contains just iframes will have [=first paint=] (due to the enclosing boxes of the [=paintable=] iframes) but no [=first contentful paint=].
+
+        NOTE: A [=document=] is not guaranteed to mark <code>"first-paint"</code> or <code>"first-contentful-paint"</code>. A completely blank [=document=] may never mark [=first paint=], and a [=document=] containing only elements that are not [=contentful=] may never mark [=first contentful paint=].
+
+        NOTE: The marking of [=first paint=] is optional. User-agents implementing paint timing should at the very least mark [=first contentful paint=].
+
+    1. [=Report largest contentful paint=] given |document|, |paintTimingInfo|,
+        |paintedImages| and |paintedTextNodes|.
+    1. [=Report element timing=] given |document|, |paintTimingInfo|,
+        |paintedImages| and |paintedTextNodes|.
+    1. If |frameTimingInfo| is not null, then [=queue a long animation frame entry=] given |document|, |frameTimingInfo|, and |paintTimingInfo|.
+    1. Let |pendingEntries| be a [=list/clone=] of |document|'s [=pending paint-timed entries=].
+    1. [=list/Empty=] |document|'s [=pending paint-timed entries=].
+    1. Let |window| be |document|'s [=relevant global object=].
+    1. Let |navigationId| be |window|'s [=Window/current navigation id=].
+    1. [=list/For each=] |entry| of |pendingEntries|:
+        1. Set |entry|'s [=PaintTimingMixin/paint timing info=] to |paintTimingInfo|.
+        1. Set |entry|'s [=PerformanceEntry/navigation id=] to |navigationId|.
+
+        NOTE: Running the reporting steps synchronously at paint time allows entries to snapshot DOM state (such as element attributes) before it mutates, while capturing |navigationId| once at the end ensures every entry produced by this paint shares the final {{PerformanceEntry/navigationId}} regardless of intra-frame creation order (e.g., if a transition increments [=Window/current navigation id=] during paint) and avoids races if [=Window/current navigation id=] changes before presentation feedback arrives. Entries are not exposed to script until |flushPaintTimings| queues them.
+
     1. Let |flushPaintTimings| be the following steps:
-        1. If |document| [=should report first paint=], then:
-            1. [=Report paint timing=] given |document|, <code>"first-paint"</code>, and |paintTimingInfo|.
-
-        1. If |document| [=should report first contentful paint=], then:
-            1. [=Report paint timing=] given |document|, <code>"first-contentful-paint"</code>, and |paintTimingInfo|.
-
-            NOTE: A parent frame should not be aware of the paint events from its child iframes, and vice versa. This means that a frame that contains just iframes will have [=first paint=] (due to the enclosing boxes of the [=paintable=] iframes) but no [=first contentful paint=].
-
-            NOTE: A [=document=] is not guaranteed to mark <code>"first-paint"</code> or <code>"first-contentful-paint"</code>. A completely blank [=document=] may never mark [=first paint=], and a [=document=] containing only elements that are not [=contentful=] may never mark [=first contentful paint=].
-
-            NOTE: The marking of [=first paint=] is optional. User-agents implementing paint timing should at the very least mark [=first contentful paint=].
-
-        1. [=Report largest contentful paint=] given |document|, |paintTimingInfo|,
-            |paintedImages| and |paintedTextNodes|.
-        1. [=Report element timing=] given |document|, |paintTimingInfo|,
-            |paintedImages| and |paintedTextNodes|.
-        1. If |frameTimingInfo| is not null, then [=queue a long animation frame entry=] given |document|, |frameTimingInfo|, and |paintTimingInfo|.
+        1. [=list/For each=] |entry| of |pendingEntries|:
+            1. [=queue a PerformanceEntry|Queue=] |entry|.
 
     1. If the user-agent does not support implementation-defined presentation times, call |flushPaintTimings| and return.
 
     1. Run the following steps [=In parallel=]:
         1. Wait until an implementation-defined time when the current frame has been presented to the user.
-        1. Set |paintTimingInfo|'s [=implementation-defined presentation time=] to the [=current high resolution time=] given |document|'s [=relevant global object=].
+        1. Set |paintTimingInfo|'s [=implementation-defined presentation time=] to the [=current high resolution time=] given |window|.
         1. If |document|'s [=environment settings object/cross-origin isolated capability=] is false, then:
             1. Coarsen |paintTimingInfo|'s [=implementation-defined presentation time=] to the next multiple of 4 milliseconds, or coarser.
             1. Wait until the [=current high resolution time=] is |paintTimingInfo|'s [=implementation-defined presentation time=].
-        1. [=Queue a global task=] on the [=performance timeline task source=] given |document|'s [=relevant global object=] to run |flushPaintTimings|.
+        1. [=Queue a global task=] on the [=performance timeline task source=] given |window| to run |flushPaintTimings|.
+</div>
+
+<h4 dfn export>Queue a paint-timed PerformanceEntry</h4>
+
+<div algorithm="Queue a paint-timed PerformanceEntry">
+    To [=queue a paint-timed PerformanceEntry=] given a {{PerformanceEntry}} |entry|:
+    1. Let |global| be |entry|'s [=relevant global object=].
+    1. [=Assert=]: |global| is a {{Window}} object.
+    1. Let |document| be |global|'s [=associated document=].
+    1. [=list/Append=] |entry| to |document|'s [=pending paint-timed entries=].
+
+    NOTE: This defers calling [=queue a PerformanceEntry=] until the [=mark paint timing=] flush after presentation feedback arrives (or immediately if the user agent does not support presentation times), once |entry|'s [=PaintTimingMixin/paint timing info=] (including its [=paint timing info/implementation-defined presentation time=]) and end-of-paint [=PerformanceEntry/navigation id=] have been populated. Specifications calling this algorithm should define presentation-dependent getters (such as {{PerformanceEntry/startTime}}) in terms of |entry|'s [=PaintTimingMixin/paint timing info=], and copy [=PaintTimingMixin/paint timing info=] and [=PerformanceEntry/navigation id=] manually to any unqueued nested {{PerformanceEntry}} objects if needed.
 </div>
 
 <h4 dfn>Report paint timing</h4>
 
 <div algorithm="Report paint timing">
-    To [=report paint timing=] given |document|, |paintType|, and a [=/paint timing info=] |paintTimingInfo| as arguments, perform the following steps:
+    To [=report paint timing=] given |document| and |paintType| as arguments, perform the following steps:
     1. Create a <a spec=webidl>new</a> {{PerformancePaintTiming}} object |newEntry| with |document|'s [=relevant realm=] and set its attributes as follows:
         1. Set |newEntry|'s {{PerformanceEntry/name}} attribute to |paintType|.
         1. Set |newEntry|'s {{PerformanceEntry/entryType}} attribute to <code>"paint"</code>.
-        1. Set |newEntry|'s {{PerformanceEntry/startTime}} attribute to the [=default paint timestamp=] given |paintTimingInfo|.
         1. Set |newEntry|'s {{PerformanceEntry/duration}} attribute to 0.
-    1. Set |newEntry|'s [=PaintTimingMixin/paint timing info=] to |paintTimingInfo|.
-    1.  [=queue a PerformanceEntry|Queue=] |newEntry| in |document|'s [=relevant realm=].
+    1. [=Queue a paint-timed PerformanceEntry=] given |newEntry|.
     1. [=list/Append=] |paintType| to |document|'s [=set of previously reported paints=].
 </div>
 
