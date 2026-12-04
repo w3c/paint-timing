@@ -228,14 +228,14 @@ The {{PaintTimingMixin}} interface {#sec-PaintTimingMixin}
     };
 </pre>
 
-Objects including the {{PaintTimingMixin}} interface mixin have an associated <dfn for=PaintTimingMixin>paint timing info</dfn> (null or a [=/paint timing info=]).
+Objects including the {{PaintTimingMixin}} interface mixin have an associated <dfn export for=PaintTimingMixin>paint timing info</dfn> (null or a [=/paint timing info=]).
 
 <dfn export>paint timing info</dfn> is a [=struct=]. It has the following [=struct/items=]:
 
 <dl dfn-for="paint timing info">
-    : <dfn>rendering update end time</dfn>
+    : <dfn export>rendering update end time</dfn>
     :: A {{DOMHighResTimeStamp}}
-    : <dfn>implementation-defined presentation time</dfn>
+    : <dfn export>implementation-defined presentation time</dfn>
     :: Null or a {{DOMHighResTimeStamp}}, initially null
 </dl>
 
@@ -243,7 +243,7 @@ The {{PaintTimingMixin/paintTime}} attribute's getter step is to return [=/this=
 
 The {{PaintTimingMixin/presentationTime}} attribute's getter step, if exists, is to return [=/this=]'s [=PaintTimingMixin/paint timing info=]'s [=paint timing info/implementation-defined presentation time=].
 
-To get the <dfn>default paint timestamp</dfn> for a [=/paint timing info=] |paintTimingInfo|, return |paintTimingInfo|'s [=implementation-defined presentation time=] if it is non-null, otherwise |paintTimingInfo|'s [=rendering update end time=].
+To get the <dfn export>default paint timestamp</dfn> for a [=/paint timing info=] |paintTimingInfo|, return |paintTimingInfo|'s [=implementation-defined presentation time=] if it is non-null, otherwise |paintTimingInfo|'s [=rendering update end time=].
 
 
 The {{PerformancePaintTiming}} interface {#sec-PerformancePaintTiming}
