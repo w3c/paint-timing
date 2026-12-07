@@ -7,7 +7,7 @@
   <link href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED" rel="stylesheet">
   <meta content="Bikeshed version e0b165ae4, updated Mon Nov 2 15:16:49 2026 -0800" name="generator">
   <link href="https://www.w3.org/TR/paint-timing/" rel="canonical">
-  <meta content="4529972a67fd81a01f5cf21a546a1361e2a75073" name="revision">
+  <meta content="73ef681304f8c40fadc5a7d49c27e03847613967" name="revision">
   <meta content="dark light" name="color-scheme">
   <link href="https://www.w3.org/StyleSheets/TR/2021/dark.css" media="(prefers-color-scheme: dark)" rel="stylesheet" type="text/css">
 <style>/* Boilerplate: style-autolinks */
@@ -1003,7 +1003,7 @@ var[data-var-color="6"] { --var-vg: #FFBCF2; }
 </p>
    <h1 class="no-ref p-name" id="title">Paint Timing</h1>
    <p id="w3c-state"><a href="https://www.w3.org/standards/types/#ED">Editor’s Draft</a>,
-    <time class="dt-updated" datetime="2026-12-03">3 December 2026</time></p>
+    <time class="dt-updated" datetime="2026-12-07">7 December 2026</time></p>
    <details open>
     <summary>More details about this document</summary>
     <div data-fill-with="spec-metadata">
@@ -1267,19 +1267,19 @@ usually return the <a data-link-type="dfn" href="#default-paint-timestamp" id="r
     <c- b>readonly</c-> <c- b>attribute</c-> <a data-link-type="idl-name" href="https://w3c.github.io/hr-time/#typedefdef-domhighrestimestamp" id="ref-for-typedefdef-domhighrestimestamp①"><c- n>DOMHighResTimeStamp</c-></a>? <dfn class="dfn-paneled idl-code" data-dfn-for="PaintTimingMixin" data-dfn-type="attribute" data-export data-readonly data-type="DOMHighResTimeStamp?" id="dom-painttimingmixin-presentationtime"><code class="highlight"><c- g>presentationTime</c-></code></dfn>;
 };
 </pre>
-   <p>Objects including the <code class="idl"><a data-link-type="idl" href="#painttimingmixin" id="ref-for-painttimingmixin②">PaintTimingMixin</a></code> interface mixin have an associated <dfn class="dfn-paneled" data-dfn-for="PaintTimingMixin" data-dfn-type="dfn" data-noexport id="painttimingmixin-paint-timing-info">paint timing info</dfn> (null or a <a data-link-type="dfn" href="#paint-timing-info" id="ref-for-paint-timing-info">paint timing info</a>).</p>
+   <p>Objects including the <code class="idl"><a data-link-type="idl" href="#painttimingmixin" id="ref-for-painttimingmixin②">PaintTimingMixin</a></code> interface mixin have an associated <dfn class="dfn-paneled" data-dfn-for="PaintTimingMixin" data-dfn-type="dfn" data-export id="painttimingmixin-paint-timing-info">paint timing info</dfn> (null or a <a data-link-type="dfn" href="#paint-timing-info" id="ref-for-paint-timing-info">paint timing info</a>).</p>
    <p><dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="paint-timing-info">paint timing info</dfn> is a <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct" id="ref-for-struct">struct</a>. It has the following <a data-link-type="dfn" href="https://infra.spec.whatwg.org/#struct-item" id="ref-for-struct-item">items</a>:</p>
    <dl>
-    <dt data-md><dfn class="dfn-paneled" data-dfn-for="paint timing info" data-dfn-type="dfn" data-noexport id="paint-timing-info-rendering-update-end-time">rendering update end time</dfn>
+    <dt data-md><dfn class="dfn-paneled" data-dfn-for="paint timing info" data-dfn-type="dfn" data-export id="paint-timing-info-rendering-update-end-time">rendering update end time</dfn>
     <dd data-md>
      <p>A <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/hr-time/#typedefdef-domhighrestimestamp" id="ref-for-typedefdef-domhighrestimestamp②">DOMHighResTimeStamp</a></code></p>
-    <dt data-md><dfn class="dfn-paneled" data-dfn-for="paint timing info" data-dfn-type="dfn" data-noexport id="paint-timing-info-implementation-defined-presentation-time">implementation-defined presentation time</dfn>
+    <dt data-md><dfn class="dfn-paneled" data-dfn-for="paint timing info" data-dfn-type="dfn" data-export id="paint-timing-info-implementation-defined-presentation-time">implementation-defined presentation time</dfn>
     <dd data-md>
      <p>Null or a <code class="idl"><a data-link-type="idl" href="https://w3c.github.io/hr-time/#typedefdef-domhighrestimestamp" id="ref-for-typedefdef-domhighrestimestamp③">DOMHighResTimeStamp</a></code>, initially null</p>
    </dl>
    <p>The <code class="idl"><a data-link-type="idl" href="#dom-painttimingmixin-painttime" id="ref-for-dom-painttimingmixin-painttime①">paintTime</a></code> attribute’s getter step is to return <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#this" id="ref-for-this">this</a>’s <a data-link-type="dfn" href="#painttimingmixin-paint-timing-info" id="ref-for-painttimingmixin-paint-timing-info">paint timing info</a>’s <a data-link-type="dfn" href="#paint-timing-info-rendering-update-end-time" id="ref-for-paint-timing-info-rendering-update-end-time">rendering update end time</a>.</p>
    <p>The <code class="idl"><a data-link-type="idl" href="#dom-painttimingmixin-presentationtime" id="ref-for-dom-painttimingmixin-presentationtime②">presentationTime</a></code> attribute’s getter step, if exists, is to return <a data-link-type="dfn" href="https://webidl.spec.whatwg.org/#this" id="ref-for-this①">this</a>’s <a data-link-type="dfn" href="#painttimingmixin-paint-timing-info" id="ref-for-painttimingmixin-paint-timing-info①">paint timing info</a>’s <a data-link-type="dfn" href="#paint-timing-info-implementation-defined-presentation-time" id="ref-for-paint-timing-info-implementation-defined-presentation-time">implementation-defined presentation time</a>.</p>
-   <p>To get the <dfn class="dfn-paneled" data-dfn-type="dfn" data-noexport id="default-paint-timestamp">default paint timestamp</dfn> for a <a data-link-type="dfn" href="#paint-timing-info" id="ref-for-paint-timing-info①">paint timing info</a> <var>paintTimingInfo</var>, return <var>paintTimingInfo</var>’s <a data-link-type="dfn" href="#paint-timing-info-implementation-defined-presentation-time" id="ref-for-paint-timing-info-implementation-defined-presentation-time①">implementation-defined presentation time</a> if it is non-null, otherwise <var>paintTimingInfo</var>’s <a data-link-type="dfn" href="#paint-timing-info-rendering-update-end-time" id="ref-for-paint-timing-info-rendering-update-end-time①">rendering update end time</a>.</p>
+   <p>To get the <dfn class="dfn-paneled" data-dfn-type="dfn" data-export id="default-paint-timestamp">default paint timestamp</dfn> for a <a data-link-type="dfn" href="#paint-timing-info" id="ref-for-paint-timing-info①">paint timing info</a> <var>paintTimingInfo</var>, return <var>paintTimingInfo</var>’s <a data-link-type="dfn" href="#paint-timing-info-implementation-defined-presentation-time" id="ref-for-paint-timing-info-implementation-defined-presentation-time①">implementation-defined presentation time</a> if it is non-null, otherwise <var>paintTimingInfo</var>’s <a data-link-type="dfn" href="#paint-timing-info-rendering-update-end-time" id="ref-for-paint-timing-info-rendering-update-end-time①">rendering update end time</a>.</p>
    <h2 class="heading settled" data-level="4" id="sec-PerformancePaintTiming"><span class="secno">4. </span><span class="content">The <code class="idl"><a data-link-type="idl" href="#performancepainttiming" id="ref-for-performancepainttiming①">PerformancePaintTiming</a></code> interface</span><a class="self-link" href="#sec-PerformancePaintTiming"></a></h2>
 <pre class="def highlight idl">[<a class="idl-code" data-link-type="extended-attribute" href="https://webidl.spec.whatwg.org/#Exposed" id="ref-for-Exposed①"><c- g>Exposed</c-></a>=<c- n>Window</c->]
 <c- b>interface</c-> <dfn class="dfn-paneled idl-code" data-dfn-type="interface" data-export id="performancepainttiming"><code class="highlight"><c- g>PerformancePaintTiming</c-></code></dfn> : <a data-link-type="idl-name" href="https://w3c.github.io/performance-timeline/#performanceentry" id="ref-for-performanceentry①"><c- n>PerformanceEntry</c-></a> {
@@ -1924,7 +1924,7 @@ specification.</p>
    <dt id="biblio-css-color-3">[CSS-COLOR-3]
    <dd>Tantek Çelik; Chris Lilley; David Baron. <a href="https://drafts.csswg.org/css-color-3/"><cite>CSS Color Module Level 3</cite></a>. URL: <a href="https://drafts.csswg.org/css-color-3/">https://drafts.csswg.org/css-color-3/</a>
    <dt id="biblio-css-display-4">[CSS-DISPLAY-4]
-   <dd>Elika Etemad; Tab Atkins Jr.. <a href="https://drafts.csswg.org/css-display-4/"><cite>CSS Display Module Level 4</cite></a>. URL: <a href="https://drafts.csswg.org/css-display-4/">https://drafts.csswg.org/css-display-4/</a>
+   <dd>Tab Atkins Jr.; Elika Etemad. <a href="https://drafts.csswg.org/css-display-4/"><cite>CSS Display Module Level 4</cite></a>. URL: <a href="https://drafts.csswg.org/css-display-4/">https://drafts.csswg.org/css-display-4/</a>
    <dt id="biblio-css-fonts-4">[CSS-FONTS-4]
    <dd>Chris Lilley. <a href="https://drafts.csswg.org/css-fonts-4/"><cite>CSS Fonts Module Level 4</cite></a>. URL: <a href="https://drafts.csswg.org/css-fonts-4/">https://drafts.csswg.org/css-fonts-4/</a>
    <dt id="biblio-css-text-4">[CSS-TEXT-4]
