@@ -22,4 +22,4 @@ jobs:
           W3C_NOTIFICATIONS_CC: "${{ secrets.CC }}"
           W3C_BUILD_OVERRIDE: |
             status: WD
-            TR: http://www.w3.org/TR/paint-timing/
+            TR: https://www.w3.org/TR/paint-timing/
