@@ -6,10 +6,11 @@ Level: none
 ED: https://w3c.github.io/paint-timing/
 TR: https://www.w3.org/TR/paint-timing/
 Status: ED
-Editor: Ian Clelland, Google https://google.com, iclelland@chromium.org, w3cid 76841
+Editor: Michal Mocny, Google https://google.com, mmocny@chromium.org, w3cid 110398
         Noam Rosenthal, Google https://google.com, nrosenthal@chromium.org, w3cid 121539
 Former Editor: Shubhie Panicker, Google https://google.com, panicker@google.com, w3cid 92587
                Nicolás Peña Moreno, Google https://google.com, npm@chromium.org, w3cid 103755
+               Ian Clelland, Google https://google.com, iclelland@chromium.org, w3cid 76841
 Repository: w3c/paint-timing
 Abstract: This document defines an API that can be used to capture a series of key moments (first paint, first contentful paint) during pageload which developers care about.
 Default Highlight: js
@@ -496,6 +497,50 @@ Common algorithms {#sec-common-algorithms}
     1. Return true.
 </div>
 
+
+
+Security & privacy considerations {#sec-security}
+=================================================
+
+This specification defines paint and presentation timestamps exposed via {{PerformancePaintTiming}} and {{PaintTimingMixin}}, as well as shared image and text paint-tracking primitives used by specifications such as [[ELEMENT-TIMING]], [[LARGEST-CONTENTFUL-PAINT]], [[EVENT-TIMING]], and [[LONG-ANIMATION-FRAMES]].
+
+Cross-origin resource timing and timestamp coarsening {#sec-security-coarsening}
+--------------------------------------------------------------------------------
+
+Exposing paint and presentation timestamps—both directly via [=first contentful paint=] and through downstream APIs that expose {{PaintTimingMixin}} for individual frames or elements—can potentially reveal differences in cross-origin image decoding or rendering time.
+
+Per-resource checks such as `Timing-Allow-Origin` are not an effective mitigation here, because all same-origin and cross-origin resources painted in the same rendering update share the same [=/paint timing info=].
+An attacker could therefore obtain the same frame timestamps via a co-painted same-origin element or by observing [=first contentful paint=] in a frame containing a cross-origin image.
+
+Instead, [=mark paint timing=] relies on timestamp coarsening and the document's [=environment settings object/cross-origin isolated capability=]:
+
+* {{PaintTimingMixin/paintTime}} ([=paint timing info/rendering update end time=]) is captured using [=current high resolution time=] and coarsened according to [[HR-TIME]]. It reflects the end of [=update the rendering=] on the main thread, which is already closely observable via {{ResizeObserver}}, {{IntersectionObserver}}, {{AnimationFrameProvider/requestAnimationFrame()}}, and post-render tasks (such as {{MessageChannel}} or timers).
+* When supported, {{PaintTimingMixin/presentationTime}} ([=paint timing info/implementation-defined presentation time=]) is additionally coarsened in [=mark paint timing=] to the next multiple of 4 milliseconds (or coarser) whenever the document's [=environment settings object/cross-origin isolated capability=] is false.
+* When this additional coarsening applies, [=mark paint timing=] also delays queuing the task that flushes [=pending paint-timed entries=] until [=current high resolution time=] reaches that coarsened timestamp. This prevents scripts from recovering higher-resolution presentation timing by observing when {{PerformanceObserver}} callbacks run.
+
+Documents that are cross-origin isolated opt into cross-origin resource isolation at the document boundary (preventing unapproved cross-origin resources from being loaded without opt-in) and therefore do not require the additional 4 millisecond coarsening or delivery delay.
+
+Platform and display timing {#sec-security-platform}
+----------------------------------------------------
+
+{{PaintTimingMixin/presentationTime}} approximates when a frame is presented by the platform or operating system (similar to VSync), which can reflect platform characteristics such as display refresh rate or compositor cadence.
+Similar frame-cadence timing is already exposed via {{AnimationFrameProvider/requestAnimationFrame()}} callbacks.
+The optional nature of {{PaintTimingMixin/presentationTime}} and its additional coarsening when not cross-origin isolated further limit the fingerprinting surface.
+
+Image load timing {#sec-security-load-time}
+-------------------------------------------
+
+[=Process an image that finished loading=] records each [=pending image record=]'s [=pending image record/loadTime=] using [=current high resolution time=] (coarsened according to [[HR-TIME]]) when an image becomes [=completely available=].
+Although downstream APIs expose this value for cross-origin images, [[RESOURCE-TIMING]] (via {{PerformanceResourceTiming/responseEnd}}) and image `load` event handlers already expose closely related approximations of when an image finishes loading.
+While the exact moment [=pending image record/loadTime=] is recorded can differ in practice from both {{PerformanceResourceTiming/responseEnd}} and when an asynchronous `load` handler runs (for example, when a user agent prioritizes rendering ahead of dispatching `load`, or when an already-loaded image is later inserted into the document), it falls within the same already-observable window and is not considered to introduce new cross-origin timing attacks.
+
+Cross-frame and DOM boundary isolation {#sec-security-isolation}
+----------------------------------------------------------------
+
+Paint timing entries are scoped to their own [=Document=]: a parent frame does not observe paint timing events from its child iframes, and vice versa.
+In addition, the [=paint-timing eligible=] check allows user agents to disable paint timing for [=nested browsing contexts=] (such as cross-origin iframes) where exposing paint timing could reveal information about an ancestor frame's rendering.
+
+Finally, [=exposed for paint timing=] ensures that elements exposed by downstream paint-timed entries are [=connected=], belong to a [=fully active=] [=Document=], and have that [=Document=] as their [=tree/root=], preventing exposure of disconnected elements or elements inside a [=shadow tree=].
 
 
 <!-- ============================================================ -->
