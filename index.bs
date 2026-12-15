@@ -209,12 +209,10 @@ The {{PaintTimingMixin}} interface exposes timestamps related to the rendering c
 It is included in [=platform objects=] that extend {{PerformanceEntry}},
 specifically by {{PerformanceElementTiming}}, {{LargestContentfulPaint}}, {{PerformanceEventTiming}}, {{PerformancePaintTiming}}, and {{PerformanceLongAnimationFrameTiming}}.
 
-The {{PaintTimingMixin/paintTime}} attribute represents the timestamp at the end of the [=update the rendering=] loop
-while the {{PaintTimingMixin/presentationTime}} represents an implementation-specific timestamp marked when the frame is presented to the user.
-The [=mark paint timing=] algorithm, called from [=update the rendering=] in the HTML standard, populates both attributes.
-
-Attributes in entries that rely on paint timing, like {{LargestContentfulPaint}}'s {{LargestContentfulPaint/renderTime}} (as well as its {{PerformanceEntry/startTime}}),
-usually return the [=default paint timestamp=] rather than one of the specific timestamps, making them agnostic to the implementation-specific nature of {{PaintTimingMixin/presentationTime}}.
+The {{PaintTimingMixin/paintTime}} attribute represents the timestamp at the end of the [=update the rendering=] loop (or 0 if no rendering update occurred),
+while the {{PaintTimingMixin/presentationTime}} attribute represents an implementation-specific timestamp marked when the frame is presented to the user (or null if presentation timing is not supported or presentation did not occur).
+The {{PaintTimingMixin/renderTime}} attribute returns the [=default paint timestamp=] ({{PaintTimingMixin/presentationTime}} when non-null, otherwise {{PaintTimingMixin/paintTime}}), providing a single timestamp that is agnostic to the implementation-specific nature of {{PaintTimingMixin/presentationTime}}.
+The [=mark paint timing=] algorithm, called from [=update the rendering=] in the HTML standard, populates these attributes.
 
 </div>
 
@@ -226,10 +224,11 @@ The {{PaintTimingMixin}} interface {#sec-PaintTimingMixin}
     interface mixin PaintTimingMixin {
         readonly attribute DOMHighResTimeStamp paintTime;
         readonly attribute DOMHighResTimeStamp? presentationTime;
+        readonly attribute DOMHighResTimeStamp renderTime;
     };
 </pre>
 
-Objects including the {{PaintTimingMixin}} interface mixin have an associated <dfn export for=PaintTimingMixin>paint timing info</dfn> (null or a [=/paint timing info=]).
+Objects including the {{PaintTimingMixin}} interface mixin have an associated <dfn export for=PaintTimingMixin>paint timing info</dfn> (null or a [=/paint timing info=]), initially null.
 
 <dfn export>paint timing info</dfn> is a [=struct=]. It has the following [=struct/items=]:
 
@@ -240,11 +239,20 @@ Objects including the {{PaintTimingMixin}} interface mixin have an associated <d
     :: Null or a {{DOMHighResTimeStamp}}, initially null
 </dl>
 
-The {{PaintTimingMixin/paintTime}} attribute's getter step is to return [=/this=]'s [=PaintTimingMixin/paint timing info=]'s [=paint timing info/rendering update end time=].
+The {{PaintTimingMixin/paintTime}} attribute's getter steps are:
+1. If [=/this=]'s [=PaintTimingMixin/paint timing info=] is null, return 0.
+1. Return [=/this=]'s [=PaintTimingMixin/paint timing info=]'s [=paint timing info/rendering update end time=].
 
-The {{PaintTimingMixin/presentationTime}} attribute's getter step, if exists, is to return [=/this=]'s [=PaintTimingMixin/paint timing info=]'s [=paint timing info/implementation-defined presentation time=].
+The {{PaintTimingMixin/presentationTime}} attribute's getter steps are:
+1. If [=/this=]'s [=PaintTimingMixin/paint timing info=] is null, return null.
+1. Return [=/this=]'s [=PaintTimingMixin/paint timing info=]'s [=paint timing info/implementation-defined presentation time=].
 
-To get the <dfn export>default paint timestamp</dfn> for a [=/paint timing info=] |paintTimingInfo|, return |paintTimingInfo|'s [=implementation-defined presentation time=] if it is non-null, otherwise |paintTimingInfo|'s [=rendering update end time=].
+The {{PaintTimingMixin/renderTime}} attribute's getter step is to return the [=default paint timestamp=] for [=/this=]'s [=PaintTimingMixin/paint timing info=].
+
+To get the <dfn export>default paint timestamp</dfn> for a [=/paint timing info=] or null |paintTimingInfo|:
+1. If |paintTimingInfo| is null, return 0.
+1. If |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] is non-null, return |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=].
+1. Return |paintTimingInfo|'s [=paint timing info/rendering update end time=].
 
 
 The {{PerformancePaintTiming}} interface {#sec-PerformancePaintTiming}
@@ -264,7 +272,7 @@ The {{PerformancePaintTiming}} interface {#sec-PerformancePaintTiming}
     * <code>"first-paint"</code>: for [=first paint=]
     * <code>"first-contentful-paint"</code>: for [=first contentful paint=]
 * The {{PerformanceEntry/entryType}} attribute's getter must return <code>"paint"</code>.
-* The {{PerformanceEntry/startTime}} attribute's getter must return the [=default paint timestamp=] for [=/this=]'s [=PaintTimingMixin/paint timing info=].
+* The {{PerformanceEntry/startTime}} attribute's getter must return the value of [=/this=]'s {{PaintTimingMixin/renderTime}}.
 * The {{PerformanceEntry/duration}} attribute's getter must return 0.
 * When <dfn for="PerformancePaintTiming" export>toJSON</dfn> is called, run the [=default toJSON steps=] for {{PerformancePaintTiming}}.
 
@@ -448,12 +456,15 @@ Reporting paint timing {#sec-reporting-paint-timing}
     1. If the user-agent does not support implementation-defined presentation times, call |flushPaintTimings| and return.
 
     1. Run the following steps [=In parallel=]:
-        1. Wait until an implementation-defined time when the current frame has been presented to the user.
-        1. Set |paintTimingInfo|'s [=implementation-defined presentation time=] to the [=current high resolution time=] given |window|.
-        1. If |document|'s [=environment settings object/cross-origin isolated capability=] is false, then:
-            1. Coarsen |paintTimingInfo|'s [=implementation-defined presentation time=] to the next multiple of 4 milliseconds, or coarser.
-            1. Wait until the [=current high resolution time=] is |paintTimingInfo|'s [=implementation-defined presentation time=].
+        1. Wait until an implementation-defined time when the current frame has been presented to the user, or until presentation is aborted or cannot be measured (for example, because |document| becomes hidden or frame presentation fails).
+        1. If the current frame was presented to the user:
+            1. Set |paintTimingInfo|'s [=implementation-defined presentation time=] to the [=current high resolution time=] given |window|.
+            1. If |document|'s [=environment settings object/cross-origin isolated capability=] is false, then:
+                1. Coarsen |paintTimingInfo|'s [=implementation-defined presentation time=] to the next multiple of 4 milliseconds, or coarser.
+                1. Wait until the [=current high resolution time=] is |paintTimingInfo|'s [=implementation-defined presentation time=].
         1. [=Queue a global task=] on the [=performance timeline task source=] given |window| to run |flushPaintTimings|.
+
+        NOTE: When presentation is aborted or cannot be measured, |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] remains null, so {{PaintTimingMixin/presentationTime}} is null and {{PaintTimingMixin/renderTime}} falls back to {{PaintTimingMixin/paintTime}}.
 </div>
 
 <h4 dfn export>Queue a paint-timed PerformanceEntry</h4>
@@ -517,6 +528,7 @@ Instead, [=mark paint timing=] relies on timestamp coarsening and the document's
 * {{PaintTimingMixin/paintTime}} ([=paint timing info/rendering update end time=]) is captured using [=current high resolution time=] and coarsened according to [[HR-TIME]]. It reflects the end of [=update the rendering=] on the main thread, which is already closely observable via {{ResizeObserver}}, {{IntersectionObserver}}, {{AnimationFrameProvider/requestAnimationFrame()}}, and post-render tasks (such as {{MessageChannel}} or timers).
 * When supported, {{PaintTimingMixin/presentationTime}} ([=paint timing info/implementation-defined presentation time=]) is additionally coarsened in [=mark paint timing=] to the next multiple of 4 milliseconds (or coarser) whenever the document's [=environment settings object/cross-origin isolated capability=] is false.
 * When this additional coarsening applies, [=mark paint timing=] also delays queuing the task that flushes [=pending paint-timed entries=] until [=current high resolution time=] reaches that coarsened timestamp. This prevents scripts from recovering higher-resolution presentation timing by observing when {{PerformanceObserver}} callbacks run.
+* {{PaintTimingMixin/renderTime}} returns {{PaintTimingMixin/presentationTime}} when non-null and falls back to {{PaintTimingMixin/paintTime}} otherwise (or 0 if no rendering update occurred), so it exposes no additional timing information beyond those two timestamps.
 
 Documents that are cross-origin isolated opt into cross-origin resource isolation at the document boundary (preventing unapproved cross-origin resources from being loaded without opt-in) and therefore do not require the additional 4 millisecond coarsening or delivery delay.
 
