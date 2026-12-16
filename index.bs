@@ -12,67 +12,43 @@ Former Editor: Shubhie Panicker, Google https://google.com, panicker@google.com,
                Nicolás Peña Moreno, Google https://google.com, npm@chromium.org, w3cid 103755
                Ian Clelland, Google https://google.com, iclelland@chromium.org, w3cid 76841
 Repository: w3c/paint-timing
+Test Suite: https://github.com/web-platform-tests/wpt/tree/master/paint-timing
 Abstract: This document defines an API that can be used to capture a series of key moments (first paint, first contentful paint) during pageload which developers care about.
 Default Highlight: js
+Complain About: accidental-2119 yes
 </pre>
 <pre class=link-defaults>
 spec:dom; type:dfn; text:descendant
 spec:dom; type:dfn; for:/; text:document
 spec:dom; type:dfn; text:element
 spec:css2; type:property; text:visibility
+spec:css-backgrounds-3; type:property; text:border-image-source
+spec:css-backgrounds-3; type:property; text:border-image-width
+spec:html; type:dfn; for:/; text:browsing context
 spec:performance-timeline; type:attribute; text:navigationId
 </pre>
 <pre class=anchors>
-urlPrefix: https://html.spec.whatwg.org/multipage/images.html
+urlPrefix: https://html.spec.whatwg.org/multipage/images.html; spec: HTML;
     type: dfn; text: available; url: #img-available;
     type: dfn; text: image; url: #images;
-urlPrefix: https://www.w3.org/TR/SVG2/render.html; spec: CR-SVG2
-    type: dfn; url: #Rendered-vs-NonRendered; text: svg element with rendered descendants;
-urlPrefix: https://www.w3.org/TR/css-backgrounds-3/; spec: CSS-BACKGROUNDS-3;
-    type: dfn; text: background-image; url: #propdef-background-image;
-    type: dfn; text: background-size; url: #background-size;
-    type: dfn; text: border-image-source; url: #propdef-border-image-source;
-    type: dfn; text: border-image-width; url: #border-image-width;    
+    type: dfn; text: completely available; url: #img-all;
 urlPrefix: https://html.spec.whatwg.org/multipage/canvas.html; spec: HTML;
     type: dfn; text: context mode; url: #concept-canvas-context-mode;
-urlPrefix: https://html.spec.whatwg.org/multipage/images.html; spec: HTML;
-    type: dfn; text: completely available; url: #img-all;
-urlPrefix: https://html.spec.whatwg.org/multipage/rendering.html; spec: HTML;
-    type: dfn; text: being rendered; url: #being-rendered;
-urlPrefix: https://w3c.github.io/IntersectionObserver/
-    type: dfn; text: Intersection rect algorithm; url: #calculate-intersection-rect-algo
-urlPrefix: https://html.spec.whatwg.org/multipage/dom.html
+urlPrefix: https://html.spec.whatwg.org/multipage/dom.html; spec: HTML;
     type: dfn; text: represents; url: #represents;
-urlPrefix: https://drafts.csswg.org/css-pseudo-4
+urlPrefix: https://html.spec.whatwg.org/multipage/media.html; spec: HTML;
+    type: dfn; text: poster frame; url: #poster-frame;
+urlPrefix: https://html.spec.whatwg.org/multipage/browsers.html; spec: HTML;
+    type: dfn; text: nested browsing context; url: #nested-browsing-context;
+urlPrefix: https://www.w3.org/TR/SVG2/render.html; spec: SVG2;
+    type: dfn; url: #Rendered-vs-NonRendered; text: svg element with rendered descendants;
+urlPrefix: https://drafts.csswg.org/css-pseudo-4/; spec: CSS-PSEUDO-4;
     type: dfn; text: generated content pseudo-element; url: #generated-content;
     type: dfn; text: typographical pseudo-element; url: #typographic-pseudos;
-urlPrefix: https://drafts.csswg.org/css2/zindex.html; spec: CSS;
-    type: dfn; url:#painting-order; text: painting order;
-urlPrefix: https://www.w3.org/TR/cssom-view
-    type: dfn; text: scrolling area; url: #scrolling-area;
-urlPrefix: https://www.w3.org/TR/css3-values/
+urlPrefix: https://drafts.csswg.org/css-values-4/; spec: CSS-VALUES-4;
     type: dfn; text: url valued; url: #url-value;
-urlPrefix: https://drafts.fxtf.org/css-masking-1/
-    type: dfn; text: clip-path; url: #the-clip-path;
-urlPrefix: https://www.w3.org/TR/css-images-3/
+urlPrefix: https://drafts.csswg.org/css-images-3/; spec: CSS-IMAGES-3;
     type: dfn; text: CSS image; url: #typedef-image;
-urlPrefix: https://html.spec.whatwg.org/multipage/media.html
-    type: dfn; text: poster frame; url: #poster-frame;
-urlPrefix: https://html.spec.whatwg.org/multipage/browsers.html
-    type: dfn; text: browsing context; url: #browsing-context;
-    type: dfn; text: nested browsing context; url: #nested-browsing-context;
-urlPrefix: https://fetch.spec.whatwg.org/; spec: FETCH;
-    type: dfn; url:#concept-tao-check; text: timing allow check;
-urlPrefix: https://wicg.github.io/largest-contentful-paint/; spec: ELEMENT-TIMING
-    type: dfn; url:#report-largest-contentful-paint; text: Report largest contentful paint
-urlPrefix: https://wicg.github.io/element-timing/; spec: ELEMENT-TIMING
-    type: dfn; url:#report-element-timing; text: Report element timing
-urlPrefix: https://w3c.github.io/long-animation-frames/; spec: LONG-ANIMATION-FRAME
-    type: dfn; url:#queue-a-long-animation-frame-entry; text: Queue a long animation frame entry
-    type: dfn; text: current frame timing info
-urlPrefix: https://w3c.github.io/performance-timeline/; spec: PERFORMANCE-TIMELINE
-    type: dfn; for: Window; text: current navigation id; url: #dfn-current-navigation-id
-    type: dfn; for: PerformanceEntry; text: navigation id; url: #dfn-navigation-id
 </pre>
 
 Introduction {#intro}
@@ -93,7 +69,7 @@ begin with a common means of measuring time.
 This is a foundational document which specifies how to measure paint timing as a
 general-purpose mechanism. That foundation is then used to define the First
 Paint and First Contentful Paint metrics. Other specific instances of paint
-measurement may be specified in other documents.
+measurement can be specified in other documents.
 
 Specifically, this specification covers:
 * Measuring the time when images are decoded and ready for painting
@@ -135,18 +111,18 @@ Terminology {#sec-terminology}
 <dfn export>Paint</dfn>: the user agent has performed a "paint" (or "render") when it has converted the render tree to pixels on the screen.
 Formally, we consider the user agent to have "rendered" a document when it has performed the [=update the rendering=] steps of the event loop.
 
-    NOTE: The rendering pipeline is very complex, and the timestamp should be the latest timestamp the user agent is able to note in this pipeline (best effort). Typically the time at which the frame is submitted to the OS for display is recommended for this API.
+    NOTE: The rendering pipeline is very complex, and the timestamp is intended to be the latest timestamp the user agent is able to note in this pipeline (best effort). Typically the time at which the frame is submitted to the OS for display is used for this API.
 
-A [=generated content pseudo-element=] is a <dfn>paintable pseudo-element</dfn> when all of the following apply:
+A [=generated content pseudo-element=] is a <dfn export>paintable pseudo-element</dfn> when all of the following apply:
 * The pseudo-element's [=used value|used=] 'visibility' is <code>visible</code>.
 * The pseudo-element's [=used value|used=] [=opacity=] is greater than zero.
 * The pseudo-element generates a non-empty [=box=].
 
-A [=CSS image=] |img| is a <dfn>contentful image</dfn> when all of the following apply:
+A [=CSS image=] |img| is a <dfn export>contentful image</dfn> when all of the following apply:
 * |img| is [=url valued=].
 * |img| is [=available=].
 
-A {{DOMString}} is <dfn>non-empty</dfn> if it contains at least one character excluding [=document white space characters=].
+A {{DOMString}} is <dfn export>non-empty</dfn> if it contains at least one character excluding [=document white space characters=].
 
 An [=/element=] |target| is <dfn export>contentful</dfn> when one or more of the following apply:
 * |target| has a [=text node=] child, representing [=non-empty=] text, and the node's [=used value|used=] [=opacity=] is greater than zero.
@@ -154,8 +130,8 @@ An [=/element=] |target| is <dfn export>contentful</dfn> when one or more of the
     NOTE: this covers the case where a [=typographical pseudo-element=] would override the opacity of the text node.
 
 * |target| is a [=replaced element=] representing an [=available=] [=image=].
-* |target| has a [=background-image=] which is a [=contentful image=], and its [=used value|used=] [=background-size=] has non-zero width and height values.
-* |target| has a [=border-image-source=] which is a [=contentful image=], and its [=used value|used=] [=border-image-width=] has non-zero value.
+* |target| has a 'background-image' which is a [=contentful image=], and its [=used value|used=] 'background-size' has non-zero width and height values.
+* |target| has a 'border-image-source' which is a [=contentful image=], and its [=used value|used=] 'border-image-width' has non-zero value.
 * |target| is a <{canvas}> with its [=context mode=] set to any value other than <code>none</code>.
 * |target| is a <{video}> element that [=represents=] its [=poster frame=] or the first video frame and the frame is available.
 * |target| is an [=svg element with rendered descendants=].
@@ -167,17 +143,17 @@ An [=/element=] is <dfn export>timing-eligible</dfn> if it is one of the followi
 * an <{img}> element representing a [=contentful image=].
 * an <{image}> element inside an <{svg}> element.
 * a <{video}> element with a [=poster frame=].
-* an element has a <a>background-image</a> which is a [=contentful image=].
+* an element has a 'background-image' which is a [=contentful image=].
 * a text node.
 
-To compute the <dfn>paintable bounding rect</dfn> of [=/element=] |target|, run the following steps:
+To compute the <dfn export>paintable bounding rect</dfn> of [=/element=] |target|, run the following steps:
     1. Let |boundingRect| be the result of running the {{Element/getBoundingClientRect()}} on |target|.
     1. Clip |boundingRect| with the [=document=]'s [=scrolling area=].
     1. Return |boundingRect|.
 
     NOTE: elements contained by boxes with <code>overflow: scroll</code> or <code>overflow: hidden</code> don't have their [=paintable bounding rect=] clipped, as in both cases the [=/element=] can become visible by scrolling.
 
-An [=/element=] |el| is <dfn>paintable</dfn> when all of the following apply:
+An [=/element=] |el| is <dfn export>paintable</dfn> when all of the following apply:
 * |el| is [=being rendered=].
 * |el|'s [=used value|used=] 'visibility' is <code>visible</code>.
 * |el| and all of its ancestors' [=used value|used=] [=opacity=] is greater than zero.
@@ -191,14 +167,14 @@ An [=/element=] |el| is <dfn>paintable</dfn> when all of the following apply:
 
     NOTE: As a general rule, an [=/element=] is paintable if it is within the viewport, or can potentially be in the viewport as a result of scrolling or zooming.
 
-A [=browsing context=] |ctx| is <dfn>paint-timing eligible</dfn> when one of the following apply:
+A [=browsing context=] |ctx| is <dfn export>paint-timing eligible</dfn> when one of the following apply:
 * |ctx| is a [=top-level browsing context=].
 * |ctx| is a [=nested browsing context=], and the user agent has configured |ctx| to report paint timing.
 
     NOTE: this allows user agents to enable paint-timing only for some of the frames, in addition to the main frame, if they so choose.
-    For example, a user agent may decide to disable paint-timing for cross-origin iframes, as in some scenarios their paint-timing might reveal information about the main frame.
+    For example, a user agent might decide to disable paint-timing for cross-origin iframes, as in some scenarios their paint-timing might reveal information about the main frame.
 
-The Paint Timing Mixin
+The Paint Timing Mixin {#the-paint-timing-mixin}
 =======================================
 
 <div class=non-normative>
@@ -310,8 +286,8 @@ background image), the <a>image request</a> created by the new resource is
 appended to <em>element</em>'s <a>associated background image requests</a>.
 
 NOTE: An {{Element}} can have several [=image requests=], e.g. if its
-<a>background-image</a> property has multiple values. For instance, in the
-following example, a single <a>background-image</a> property produces four
+'background-image' property has multiple values. For instance, in the
+following example, a single 'background-image' property produces four
 [=image requests=], each of which will be recorded and reported by the
 algorithms below.
 
@@ -330,22 +306,22 @@ div {
 Recording paint timing {#sec-recording-paint-timing}
 --------------------------------------------------------
 
-A <dfn>pending image record</dfn> is a [=struct=] with the following
+A <dfn export>pending image record</dfn> is a [=struct=] with the following
 [=struct/items=]:
 
-    * <dfn for="pending image record">element</dfn>, an {{Element}}
-    * <dfn for="pending image record">request</dfn>, an [=image request=]
-    * <dfn for="pending image record">loadTime</dfn>, a {{DOMHighResTimeStamp}}
+    * <dfn export for="pending image record">element</dfn>, an {{Element}}
+    * <dfn export for="pending image record">request</dfn>, an [=image request=]
+    * <dfn export for="pending image record">loadTime</dfn>, a {{DOMHighResTimeStamp}}
 
-Each {{Element}} has a <dfn>set of owned text nodes</dfn>, which is an [=ordered set=] of {{Text}} nodes, initially empty.
+Each {{Element}} has a <dfn export>set of owned text nodes</dfn>, which is an [=ordered set=] of {{Text}} nodes, initially empty.
 
-Each {{Document}} has a <dfn>set of previously reported paints</dfn>, which is an [=ordered set=] of [=strings=], initially empty.
+Each {{Document}} has a <dfn export>set of previously reported paints</dfn>, which is an [=ordered set=] of [=strings=], initially empty.
 
-Each {{Document}} has an <dfn>images pending rendering</dfn>, which is a [=/list=] of [=pending image records=], initially empty.
+Each {{Document}} has an <dfn export>images pending rendering</dfn>, which is a [=/list=] of [=pending image records=], initially empty.
 
-Each {{Document}} has a <dfn>set of elements with rendered text</dfn>, which is an [=ordered set=] of {{Element}}s, initially empty.
+Each {{Document}} has a <dfn export>set of elements with rendered text</dfn>, which is an [=ordered set=] of {{Element}}s, initially empty.
 
-Each {{Document}} has a <dfn>pending paint-timed entries</dfn>, which is a [=/list=] of {{PerformanceEntry}} objects, initially empty.
+Each {{Document}} has a <dfn export>pending paint-timed entries</dfn>, which is a [=/list=] of {{PerformanceEntry}} objects, initially empty.
 
 <h4 id="sec-modifications-CSS">Modifications to the CSS specification</h4>
 
@@ -368,7 +344,7 @@ When the user agent paints a {{Text}} node |text| for the first time, it should 
 <h4 dfn>Process image that finished loading</h4>
 
 <div algorithm="image element loaded">
-To <dfn>process an image that finished loading</dfn> given an {{Element}} |element| and an [=image request=] |imageRequest|:
+To <dfn export>process an image that finished loading</dfn> given an {{Element}} |element| and an [=image request=] |imageRequest|:
     1. Let |root| be |element|'s [=tree/root=].
     1. If |root| is not a {{Document}}, return.
     1. Let |now| be the [=current high resolution time=] given |element|'s <a>relevant global object</a>.
@@ -411,14 +387,14 @@ Reporting paint timing {#sec-reporting-paint-timing}
 
     1. Let |paintedImages| be a new [=ordered set=]
     1. Let |paintedTextNodes| be a new [=ordered set=]
-    1. For each |record| in |doc|'s [=images pending rendering=] list:
+    1. For each |record| in |document|'s [=images pending rendering=] list:
         1. If |record|'s [=pending image record/request=] is [=available=] and ready to be painted, then run the following steps:
             1. Append |record| to |paintedImages|.
-            1. Remove |record| from |doc|'s <a>images pending rendering</a> list.
-    1. For each {{Element}} |element| in |doc|'s <a>descendants</a>:
-        1. If |element| is contained in |doc|'s <a>set of elements with rendered text</a>, continue.
+            1. Remove |record| from |document|'s <a>images pending rendering</a> list.
+    1. For each {{Element}} |element| in |document|'s <a>descendants</a>:
+        1. If |element| is contained in |document|'s <a>set of elements with rendered text</a>, continue.
         1. If |element|'s <a>set of owned text nodes</a> is empty, continue.
-        1. [=set/Append=] |element| to |doc|'s <a>set of elements with rendered text</a>.
+        1. [=set/Append=] |element| to |document|'s <a>set of elements with rendered text</a>.
         1. [=set/Append=] |element| to |paintedTextNodes|.
     1. Let |frameTimingInfo| be |document|'s [=current frame timing info=].
     1. Set |document|'s [=current frame timing info=] to null.
@@ -428,11 +404,11 @@ Reporting paint timing {#sec-reporting-paint-timing}
     1. If |document| [=should report first contentful paint=], then:
         1. [=Report paint timing=] given |document| and <code>"first-contentful-paint"</code>.
 
-        NOTE: A parent frame should not be aware of the paint events from its child iframes, and vice versa. This means that a frame that contains just iframes will have [=first paint=] (due to the enclosing boxes of the [=paintable=] iframes) but no [=first contentful paint=].
+        NOTE: A parent frame is not aware of the paint events from its child iframes, and vice versa. This means that a frame that contains just iframes will have [=first paint=] (due to the enclosing boxes of the [=paintable=] iframes) but no [=first contentful paint=].
 
-        NOTE: A [=document=] is not guaranteed to mark <code>"first-paint"</code> or <code>"first-contentful-paint"</code>. A completely blank [=document=] may never mark [=first paint=], and a [=document=] containing only elements that are not [=contentful=] may never mark [=first contentful paint=].
+        NOTE: A [=document=] is not guaranteed to mark <code>"first-paint"</code> or <code>"first-contentful-paint"</code>. A completely blank [=document=] might never mark [=first paint=], and a [=document=] containing only elements that are not [=contentful=] might never mark [=first contentful paint=].
 
-        NOTE: The marking of [=first paint=] is optional. User-agents implementing paint timing should at the very least mark [=first contentful paint=].
+        NOTE: Marking [=first paint=] is left to the user agent; user agents implementing paint timing are expected to at least mark [=first contentful paint=].
 
     1. [=Report largest contentful paint=] given |document|, |paintTimingInfo|,
         |paintedImages| and |paintedTextNodes|.
@@ -476,7 +452,7 @@ Reporting paint timing {#sec-reporting-paint-timing}
     1. Let |document| be |global|'s [=associated document=].
     1. [=list/Append=] |entry| to |document|'s [=pending paint-timed entries=].
 
-    NOTE: This defers calling [=queue a PerformanceEntry=] until the [=mark paint timing=] flush after presentation feedback arrives (or immediately if the user agent does not support presentation times), once |entry|'s [=PaintTimingMixin/paint timing info=] (including its [=paint timing info/implementation-defined presentation time=]) and end-of-paint [=PerformanceEntry/navigation id=] have been populated. Specifications calling this algorithm should define presentation-dependent getters (such as {{PerformanceEntry/startTime}}) in terms of |entry|'s [=PaintTimingMixin/paint timing info=], and copy [=PaintTimingMixin/paint timing info=] and [=PerformanceEntry/navigation id=] manually to any unqueued nested {{PerformanceEntry}} objects if needed.
+    NOTE: This defers calling [=queue a PerformanceEntry=] until the [=mark paint timing=] flush after presentation feedback arrives (or immediately if the user agent does not support presentation times), once |entry|'s [=PaintTimingMixin/paint timing info=] (including its [=paint timing info/implementation-defined presentation time=]) and end-of-paint [=PerformanceEntry/navigation id=] have been populated. Specifications calling this algorithm are expected to define presentation-dependent getters (such as {{PerformanceEntry/startTime}}) in terms of |entry|'s [=PaintTimingMixin/paint timing info=], and copy [=PaintTimingMixin/paint timing info=] and [=PerformanceEntry/navigation id=] manually to any unqueued nested {{PerformanceEntry}} objects if needed.
 </div>
 
 <h4 dfn>Report paint timing</h4>
