@@ -53,6 +53,8 @@ urlPrefix: https://w3c.github.io/container-timing/; spec: CONTAINER-TIMING;
     type: dfn; text: flush container timing entries; url: #flush-container-timing-entries;
 urlPrefix: https://w3c.github.io/event-timing/; spec: EVENT-TIMING;
     type: dfn; text: flush Event Timing entries; url: #flush-event-timing-entries;
+    type: dfn; text: record event timing fallback render time; url: #record-event-timing-fallback-render-time;
+    type: dfn; text: report event timing; url: #report-event-timing;
 urlPrefix: https://w3c.github.io/long-animation-frames/; spec: LONG-ANIMATION-FRAMES;
     type: dfn; text: flush long animation frame entries; url: #flush-long-animation-frame-entries;
 </pre>
@@ -386,7 +388,10 @@ Reporting paint timing {#sec-reporting-paint-timing}
 
 <div algorithm="Mark paint timing">
     When asked to [=mark paint timing=] given a [=Document=] |document| as input, perform the following steps:
-    1. If the [=document=]'s [=Document/browsing context=] is not [=paint-timing eligible=], return.
+    1. If |document|'s [=Document/browsing context=] is not [=paint-timing eligible=], then:
+        1. [=Record event timing fallback render time=] given |document| and the [=current high resolution time=] given |document|'s [=relevant global object=].
+        1. [=Flush Event Timing entries=] given |document| and « ».
+        1. Return.
     1. Let |paintTimingInfo| be a new [=/paint timing info=], whose [=rendering update end time=] is the [=current high resolution time=] given |document|'s [=relevant global object=].
 
         NOTE: Steps 1–2 capture the timestamp at the start of the paint phase (the end of script, style, and layout work in [=update the rendering=]), whereas the following steps observe the results of painting |document|. The HTML Standard does not currently define a distinct paint step separating these phases in [=update the rendering=]; see <a href="https://github.com/w3c/paint-timing/issues/126">issue #126</a>.
@@ -420,6 +425,7 @@ Reporting paint timing {#sec-reporting-paint-timing}
         |paintedImages| and |paintedTextNodes|.
     1. [=Report element timing=] given |document|, |paintTimingInfo|,
         |paintedImages| and |paintedTextNodes|.
+    1. [=Report event timing=] given |document|.
     1. If |frameTimingInfo| is not null, then [=queue a long animation frame entry=] given |document|, |frameTimingInfo|, and |paintTimingInfo|.
     1. Let |pendingEntries| be a [=list/clone=] of |document|'s [=pending paint-timed entries=].
     1. [=list/Empty=] |document|'s [=pending paint-timed entries=].
