@@ -49,6 +49,12 @@ urlPrefix: https://drafts.csswg.org/css-values-4/; spec: CSS-VALUES-4;
     type: dfn; text: url valued; url: #url-value;
 urlPrefix: https://drafts.csswg.org/css-images-3/; spec: CSS-IMAGES-3;
     type: dfn; text: CSS image; url: #typedef-image;
+urlPrefix: https://w3c.github.io/container-timing/; spec: CONTAINER-TIMING;
+    type: dfn; text: flush container timing entries; url: #flush-container-timing-entries;
+urlPrefix: https://w3c.github.io/event-timing/; spec: EVENT-TIMING;
+    type: dfn; text: flush Event Timing entries; url: #flush-event-timing-entries;
+urlPrefix: https://w3c.github.io/long-animation-frames/; spec: LONG-ANIMATION-FRAMES;
+    type: dfn; text: flush long animation frame entries; url: #flush-long-animation-frame-entries;
 </pre>
 
 Introduction {#intro}
@@ -417,30 +423,49 @@ Reporting paint timing {#sec-reporting-paint-timing}
     1. If |frameTimingInfo| is not null, then [=queue a long animation frame entry=] given |document|, |frameTimingInfo|, and |paintTimingInfo|.
     1. Let |pendingEntries| be a [=list/clone=] of |document|'s [=pending paint-timed entries=].
     1. [=list/Empty=] |document|'s [=pending paint-timed entries=].
-    1. Let |window| be |document|'s [=relevant global object=].
-    1. Let |navigationId| be |window|'s [=Window/current navigation id=].
     1. [=list/For each=] |entry| of |pendingEntries|:
         1. Set |entry|'s [=PaintTimingMixin/paint timing info=] to |paintTimingInfo|.
-        1. Set |entry|'s [=PerformanceEntry/navigation id=] to |navigationId|.
 
-        NOTE: Running the reporting steps synchronously at paint time allows entries to snapshot DOM state (such as element attributes) before it mutates, while capturing |navigationId| once at the end ensures every entry produced by this paint shares the final {{PerformanceEntry/navigationId}} regardless of intra-frame creation order (e.g., if a transition increments [=Window/current navigation id=] during paint) and avoids races if [=Window/current navigation id=] changes before presentation feedback arrives. Entries are not exposed to script until |flushPaintTimings| queues them.
+        NOTE: Running the reporting steps synchronously at paint time allows entries to snapshot DOM state (such as element attributes) before it mutates and preserves each entry's creation-time [=PerformanceEntry/navigation id=] (for example, pre-paint {{PerformanceEntry/navigationId}} on [[EVENT-TIMING]] entries). Any transition that increments [=Window/current navigation id=] during paint needs to do so before downstream entries for the new navigation are created. Entries are not exposed to script until [=flush paint timings=] runs.
 
-    1. Let |flushPaintTimings| be the following steps:
-        1. [=list/For each=] |entry| of |pendingEntries|:
-            1. [=queue a PerformanceEntry|Queue=] |entry|.
+    1. If the user agent does not support implementation-defined presentation times, [=flush paint timings=] given |document|, |paintTimingInfo|, |pendingEntries|, and null, and return.
 
-    1. If the user-agent does not support implementation-defined presentation times, call |flushPaintTimings| and return.
-
+    1. Let |window| be |document|'s [=relevant global object=].
     1. Run the following steps [=In parallel=]:
-        1. Wait until an implementation-defined time when the current frame has been presented to the user, or until presentation is aborted or cannot be measured (for example, because |document| becomes hidden or frame presentation fails).
-        1. If the current frame was presented to the user:
-            1. Set |paintTimingInfo|'s [=implementation-defined presentation time=] to the [=current high resolution time=] given |window|.
+        1. Wait until an implementation-defined time when the current animation frame has been presented to the user, or until presentation is aborted or cannot be measured (for example, because |document| becomes hidden or frame presentation fails).
+        1. Let |presentationTime| be null.
+        1. If the current animation frame was presented to the user:
+            1. Set |presentationTime| to the [=current high resolution time=] given |window|.
             1. If |document|'s [=environment settings object/cross-origin isolated capability=] is false, then:
-                1. Coarsen |paintTimingInfo|'s [=implementation-defined presentation time=] to the next multiple of 4 milliseconds, or coarser.
-                1. Wait until the [=current high resolution time=] is |paintTimingInfo|'s [=implementation-defined presentation time=].
-        1. [=Queue a global task=] on the [=performance timeline task source=] given |window| to run |flushPaintTimings|.
+                1. Coarsen |presentationTime| to the next multiple of 4 milliseconds, or coarser.
+                1. Wait until the [=current high resolution time=] is |presentationTime|.
+        1. [=Queue a global task=] on the [=performance timeline task source=] given |window| to [=flush paint timings=] given |document|, |paintTimingInfo|, |pendingEntries|, and |presentationTime|.
 
-        NOTE: When presentation is aborted or cannot be measured, |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] remains null, so {{PaintTimingMixin/presentationTime}} is null and {{PaintTimingMixin/renderTime}} falls back to {{PaintTimingMixin/paintTime}}.
+        NOTE: When presentation is aborted or cannot be measured, |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] remains null, so {{PaintTimingMixin/presentationTime}} is null and {{PaintTimingMixin/renderTime}} falls back to {{PaintTimingMixin/paintTime}}. Implementations resolving presentation feedback asynchronously are expected to flush animation frames in order, including when a frame's presentation is aborted while an earlier frame is still pending.
+</div>
+
+<h4 dfn export>Flush paint timings</h4>
+
+<div algorithm="Flush paint timings">
+    To [=flush paint timings=] given a [=Document=] |document|, a [=/paint timing info=] |paintTimingInfo|, a [=/list=] of {{PerformanceEntry}} objects |pendingEntries|, and a {{DOMHighResTimeStamp}} or null |presentationTime|:
+    1. Set |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] to |presentationTime|.
+    1. Let |containerEntries|, |eventEntries|, and |longAnimationFrameEntries| be new [=/list|lists=].
+    1. [=list/For each=] |entry| of |pendingEntries|:
+        1. Switch on |entry|'s {{PerformanceEntry/entryType}}:
+
+            : <code>"container"</code>
+            :: [=list/Append=] |entry| to |containerEntries|.
+            : <code>"event"</code>
+            :: [=list/Append=] |entry| to |eventEntries|.
+            : <code>"long-animation-frame"</code>
+            :: [=list/Append=] |entry| to |longAnimationFrameEntries|.
+            : Otherwise
+            :: [=queue a PerformanceEntry|Queue=] |entry|.
+
+        NOTE: The default case handles entries without custom flush behavior, such as <code>"paint"</code>, <code>"largest-contentful-paint"</code>, <code>"element"</code>, and entries from other specifications that only need standard queueing.
+    1. If |containerEntries| is not [=list/empty=], then [=flush container timing entries=] given |document| and |containerEntries|.
+    1. If |eventEntries| is not [=list/empty=], then [=flush Event Timing entries=] given |document| and |eventEntries|.
+    1. If |longAnimationFrameEntries| is not [=list/empty=], then [=flush long animation frame entries=] given |document| and |longAnimationFrameEntries|.
 </div>
 
 <h4 dfn export>Queue a paint-timed PerformanceEntry</h4>
@@ -452,7 +477,7 @@ Reporting paint timing {#sec-reporting-paint-timing}
     1. Let |document| be |global|'s [=associated document=].
     1. [=list/Append=] |entry| to |document|'s [=pending paint-timed entries=].
 
-    NOTE: This defers calling [=queue a PerformanceEntry=] until the [=mark paint timing=] flush after presentation feedback arrives (or immediately if the user agent does not support presentation times), once |entry|'s [=PaintTimingMixin/paint timing info=] (including its [=paint timing info/implementation-defined presentation time=]) and end-of-paint [=PerformanceEntry/navigation id=] have been populated. Specifications calling this algorithm are expected to define presentation-dependent getters (such as {{PerformanceEntry/startTime}}) in terms of |entry|'s [=PaintTimingMixin/paint timing info=], and copy [=PaintTimingMixin/paint timing info=] and [=PerformanceEntry/navigation id=] manually to any unqueued nested {{PerformanceEntry}} objects if needed.
+    NOTE: This defers queuing |entry| until [=flush paint timings=] runs after presentation feedback arrives (or immediately if the user agent does not support presentation times), once |entry|'s [=PaintTimingMixin/paint timing info=] (including its [=paint timing info/implementation-defined presentation time=]) has been populated. Specifications calling this algorithm are expected to define presentation-dependent getters (such as {{PerformanceEntry/startTime}} or {{PerformanceEntry/duration}}) in terms of |entry|'s [=PaintTimingMixin/paint timing info=], and copy [=PaintTimingMixin/paint timing info=] and [=PerformanceEntry/navigation id=] manually to any unqueued nested {{PerformanceEntry}} objects if needed. Non-painted entries (such as non-rendering long animation frames or fallback-timed events) do not call this algorithm.
 </div>
 
 <h4 dfn>Report paint timing</h4>
