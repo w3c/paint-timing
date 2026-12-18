@@ -53,8 +53,6 @@ urlPrefix: https://w3c.github.io/container-timing/; spec: CONTAINER-TIMING;
     type: dfn; text: flush container timing entries; url: #flush-container-timing-entries;
 urlPrefix: https://w3c.github.io/event-timing/; spec: EVENT-TIMING;
     type: dfn; text: flush Event Timing entries; url: #flush-event-timing-entries;
-urlPrefix: https://w3c.github.io/long-animation-frames/; spec: LONG-ANIMATION-FRAMES;
-    type: dfn; text: flush long animation frame entries; url: #flush-long-animation-frame-entries;
 </pre>
 
 Introduction {#intro}
