@@ -516,6 +516,63 @@ Common algorithms {#sec-common-algorithms}
 </div>
 
 
+Input and scroll tracking {#sec-input-and-scroll-tracking}
+----------------------------------------------------------
+
+Several paint-based performance specifications (including [[LARGEST-CONTENTFUL-PAINT]], [[CONTAINER-TIMING]], and Soft Navigations) stop recording paint candidates once user input or scrolling occurs.
+This section defines shared per-{{Window}} timestamps and hooks for tracking the most recent user interaction start and user-initiated scroll.
+
+<div dfn-for="Window">
+Each {{Window}} has:
+
+* A <dfn export>last interaction start time</dfn>, a {{DOMHighResTimeStamp}} or null, initially null.
+* A <dfn export>last user scroll time</dfn>, a {{DOMHighResTimeStamp}} or null, initially null.
+
+</div>
+
+<div algorithm="last input or scroll time">
+    To get the <dfn export for="Window">last input or scroll time</dfn> of a {{Window}} |window|:
+
+    1. Let |interactionTime| be |window|'s [=Window/last interaction start time=].
+    1. Let |scrollTime| be |window|'s [=Window/last user scroll time=].
+    1. If |interactionTime| is null, return |scrollTime|.
+    1. If |scrollTime| is null, return |interactionTime|.
+    1. Return the maximum of |interactionTime| and |scrollTime|.
+</div>
+
+<div algorithm="record paint-timing interaction start">
+    To <dfn export>record paint-timing interaction start</dfn> given a {{Window}} |window| and a {{DOMHighResTimeStamp}} |timestamp|:
+
+    1. Set |window|'s [=Window/last interaction start time=] to |timestamp|.
+
+    NOTE: This is called from [[EVENT-TIMING]]'s interaction dispatch start hook when a new discrete user interaction begins, passing the event's dispatch start time ({{PerformanceEventTiming/processingStart}}) so it stays monotonically ordered with [=paint timing info/rendering update end time=] even when an input event was queued before a rendering update.
+    Implementations can use higher-precision internal timestamps or a monotonic ordinal when comparing against frame timestamps internally to avoid timer-coarsening ties.
+</div>
+
+<div algorithm="mark user-initiated scroll">
+    To <dfn export>mark user-initiated scroll</dfn> given a {{Window}} |window| and a {{DOMHighResTimeStamp}} |timestamp|:
+
+    1. Set |window|'s [=Window/last user scroll time=] to |timestamp|.
+    1. Perform any specification-defined steps for downstream observers of user-initiated scroll given |window| and |timestamp|.
+
+    NOTE: Downstream specifications that react directly to user-initiated scrolls (such as Soft Navigations) can hook into this algorithm instead of patching [[DOM]] [=dispatch|event dispatch=] separately.
+</div>
+
+### Modifications to the DOM specification ### {#sec-modifications-DOM}
+
+<em>This section will be removed once the [[DOM]] specification has been modified.</em>
+
+<div algorithm="additions to event dispatch">
+    In the [[DOM]] specification's [=dispatch|event dispatch=] algorithm, right after step 1, given |event| and |target|:
+
+    1. If |target|'s [=relevant global object=] is a {{Window}} object, |event|'s {{Event/type}} is {{Document/scroll}}, and |event|'s {{Event/isTrusted}} is true:
+        1. Let |window| be |target|'s [=relevant global object=].
+        1. [=Mark user-initiated scroll=] given |window| and the [=current high resolution time=] given |window|.
+</div>
+
+Issue(w3c/largest-contentful-paint#105): Only user-initiated scrolls (not programmatic scrolls such as `scrollTo()` or `scrollLeft`) are intended to trigger [=mark user-initiated scroll=]. Once [[DOM]] or [[CSSOM-VIEW]] defines a concept for user-initiated scroll events, this hook is expected to be updated to use it.
+
+
 
 Security & privacy considerations {#sec-security}
 =================================================
