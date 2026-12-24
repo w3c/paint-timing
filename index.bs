@@ -445,9 +445,10 @@ Reporting paint timing {#sec-reporting-paint-timing}
             1. If |document|'s [=environment settings object/cross-origin isolated capability=] is false, then:
                 1. Coarsen |presentationTime| to the next multiple of 4 milliseconds, or coarser.
                 1. Wait until the [=current high resolution time=] is |presentationTime|.
+        1. Wait until any earlier animation frame for |document| that reached this [=mark paint timing=] algorithm has queued its [=flush paint timings=] task.
         1. [=Queue a global task=] on the [=performance timeline task source=] given |window| to [=flush paint timings=] given |document|, |paintTimingInfo|, |pendingEntries|, and |presentationTime|.
 
-        NOTE: When presentation is aborted or cannot be measured, |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] remains null, so {{PaintTimingMixin/presentationTime}} is null and {{PaintTimingMixin/renderTime}} falls back to {{PaintTimingMixin/paintTime}}. Implementations resolving presentation feedback asynchronously are expected to flush animation frames in order, including when a frame's presentation is aborted while an earlier frame is still pending.
+        NOTE: When presentation is aborted or cannot be measured, |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] remains null, so {{PaintTimingMixin/presentationTime}} is null and {{PaintTimingMixin/renderTime}} falls back to {{PaintTimingMixin/paintTime}}. Waiting for earlier frames before queueing on the [=performance timeline task source=] guarantees that animation frames flush in strict FIFO order (including when a later frame's presentation is aborted while an earlier frame is still pending), and [=flush paint timings=] preserves entry order within each frame.
 </div>
 
 <h4 dfn export>Flush paint timings</h4>
