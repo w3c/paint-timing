@@ -49,6 +49,10 @@ urlPrefix: https://drafts.csswg.org/css-values-4/; spec: CSS-VALUES-4;
     type: dfn; text: url valued; url: #url-value;
 urlPrefix: https://drafts.csswg.org/css-images-3/; spec: CSS-IMAGES-3;
     type: dfn; text: CSS image; url: #typedef-image;
+urlPrefix: https://w3c.github.io/IntersectionObserver/; spec: INTERSECTION-OBSERVER;
+    type: dfn; text: intersection rect algorithm; url: #calculate-intersection-rect-algo;
+urlPrefix: https://w3c.github.io/container-timing/; spec: CONTAINER-TIMING;
+    type: dfn; text: report container timing; url: #report-container-timing;
 </pre>
 
 Introduction {#intro}
@@ -121,6 +125,10 @@ A [=generated content pseudo-element=] is a <dfn export>paintable pseudo-element
 A [=CSS image=] |img| is a <dfn export>contentful image</dfn> when all of the following apply:
 * |img| is [=url valued=].
 * |img| is [=available=].
+
+An [=image request=] is <dfn export>sufficiently available</dfn> when it is [=completely available=].
+
+    NOTE: Defining [=sufficiently available=] separately from [=available=] allows consumers to distinguish initial availability (used by [=first contentful paint=] and [=contentful paint records=]) from full image readiness (used by [[LARGEST-CONTENTFUL-PAINT]] and [[ELEMENT-TIMING]]). Future updates might refine [=sufficiently available=] to account for progressive images or the first frame of animated images; see <a href="https://github.com/w3c/largest-contentful-paint/issues/71">largest-contentful-paint#71</a>, <a href="https://github.com/w3c/largest-contentful-paint/issues/83">largest-contentful-paint#83</a>, and <a href="https://github.com/w3c/paint-timing/issues/136">issue #136</a>.
 
 A {{DOMString}} is <dfn export>non-empty</dfn> if it contains at least one character excluding [=document white space characters=].
 
@@ -306,12 +314,21 @@ div {
 Recording paint timing {#sec-recording-paint-timing}
 --------------------------------------------------------
 
+A <dfn export>contentful paint record</dfn> is a [=struct=] representing a single piece of [=contentful=] content painted during a rendering update. It has the following [=struct/items=]:
+
+    * <dfn export for="contentful paint record">element</dfn>, an {{Element}}
+    * <dfn export for="contentful paint record">intersectionRect</dfn>, a {{DOMRectReadOnly}}
+    * <dfn export for="contentful paint record">imageRequest</dfn>, an [=image request=] or null, initially null
+    * <dfn export for="contentful paint record">loadTime</dfn>, a {{DOMHighResTimeStamp}}, initially 0
+
 A <dfn export>pending image record</dfn> is a [=struct=] with the following
 [=struct/items=]:
 
     * <dfn export for="pending image record">element</dfn>, an {{Element}}
     * <dfn export for="pending image record">request</dfn>, an [=image request=]
     * <dfn export for="pending image record">loadTime</dfn>, a {{DOMHighResTimeStamp}}
+
+Each {{Element}} has a <dfn>loaded image times</dfn>, which is a [=map=] from [=image requests=] to {{DOMHighResTimeStamp}}s, initially empty.
 
 Each {{Element}} has a <dfn export>set of owned text nodes</dfn>, which is an [=ordered set=] of {{Text}} nodes, initially empty.
 
@@ -325,12 +342,12 @@ Each {{Document}} has a <dfn export>pending paint-timed entries</dfn>, which is 
 
 <h4 id="sec-modifications-CSS">Modifications to the CSS specification</h4>
 
-Whenever an <a>image request</a> in an {{Element}} <em>element</em>'s <a>associated background image requests</a> becomes <a>completely available</a>, run the algorithm to <a>process an image that finished loading</a> with <em>element</em> and <a>image request</a> as inputs.
+Whenever an <a>image request</a> in an {{Element}} <em>element</em>'s <a>associated background image requests</a> becomes [=sufficiently available=], run the algorithm to <a>process an image that finished loading</a> with <em>element</em> and <a>image request</a> as inputs.
 
 
 <h4 id="sec-modifications-dom">Modifications to the HTML specification</h4>
 
-When an {{Element}} <em>element</em>'s <a>associated image request</a> has become <a>completely available</a>, run the algorithm to <a>process an image that finished loading</a> passing in <em>element</em> and its <a>associated image request</a> as inputs.
+When an {{Element}} <em>element</em>'s <a>associated image request</a> has become [=sufficiently available=], run the algorithm to <a>process an image that finished loading</a> passing in <em>element</em> and its <a>associated image request</a> as inputs.
 
 <div algorithm="text aggregation">
 When the user agent paints a {{Text}} node |text| for the first time, it should execute the following steps:
@@ -348,6 +365,7 @@ To <dfn export>process an image that finished loading</dfn> given an {{Element}}
     1. Let |root| be |element|'s [=tree/root=].
     1. If |root| is not a {{Document}}, return.
     1. Let |now| be the [=current high resolution time=] given |element|'s <a>relevant global object</a>.
+    1. Set |element|'s [=loaded image times=][|imageRequest|] to |now|.
     1. Let |record| be a [=pending image record=] with [=pending image record/element=] |element|, [=pending image record/request=] |imageRequest| and [=pending image record/loadTime=] |now|.
     1. Add |record| to |root|'s [=images pending rendering=].
 </div>
@@ -376,6 +394,36 @@ Reporting paint timing {#sec-reporting-paint-timing}
     1. Otherwise, return false.
 </div>
 
+<h4 dfn lt="collect contentful paint records|collecting contentful paint records">Collect contentful paint records</h4>
+
+<div algorithm="Collect contentful paint records">
+    To [=collect contentful paint records=] given a [=Document=] |document|, perform the following steps:
+    1. Let |records| be a new [=/list=].
+    1. For each {{Element}} |element| in |document|'s [=descendants=] that is [=paintable=]:
+        1. If |element| is not [=contentful=] and |element|'s [=set of owned text nodes=] is [=set/empty=], continue.
+        1. Let |elementRect| be null.
+        1. Let |imageRequests| be a new [=ordered set=].
+        1. If |element| is an {{SVGImageElement}} or a [=replaced element=] representing an [=available=] [=image=], or is a <{video}> element that [=represents=] its [=poster frame=] and the frame is [=available=], and |element|'s [=associated image request=] is not null and is [=available=], then [=set/append=] |element|'s [=associated image request=] to |imageRequests|.
+        1. [=list/For each=] |imageRequest| of |element|'s [=associated background image requests=]:
+            1. If |imageRequest| is [=available=] and its corresponding 'background-size' has non-zero width and height values, then [=set/append=] |imageRequest| to |imageRequests|.
+        1. If |element| has a 'border-image-source' which is a [=contentful image=] and its [=used value|used=] 'border-image-width' has a non-zero value, or is an [=originating element=] for a [=paintable pseudo-element=] that represents a [=contentful image=], then [=set/append=] each corresponding [=available=] [=image request=] to |imageRequests|.
+        1. [=set/For each=] |imageRequest| of |imageRequests|:
+            1. If |elementRect| is null, set |elementRect| to the result of [=computing the painted element intersection rect=] given |element|.
+            1. Let |loadTime| be |element|'s [=loaded image times=][|imageRequest|] if |element|'s [=loaded image times=][|imageRequest|] [=map/exists=], or 0 otherwise.
+            1. [=list/Append=] a new [=contentful paint record=] with [=contentful paint record/element=] |element|, [=contentful paint record/intersectionRect=] |elementRect|, [=contentful paint record/imageRequest=] |imageRequest|, and [=contentful paint record/loadTime=] |loadTime| to |records|.
+        1. If |element|'s [=set of owned text nodes=] is not [=set/empty=]:
+            1. Let |textRect| be the result of [=computing the painted text intersection rect=] given |element|.
+            1. [=list/Append=] a new [=contentful paint record=] with [=contentful paint record/element=] |element|, [=contentful paint record/intersectionRect=] |textRect|, [=contentful paint record/imageRequest=] null, and [=contentful paint record/loadTime=] 0 to |records|.
+        1. If |element| is a <{canvas}> with its [=context mode=] set to any value other than <code>none</code>, a <{video}> element that [=represents=] its first video frame and the frame is available, an [=svg element with rendered descendants=], an <{input}> element with a [=non-empty=] <{input/value}> attribute, or an [=originating element=] for a [=paintable pseudo-element=] that represents [=non-empty=] text:
+            1. If |elementRect| is null, set |elementRect| to the result of [=computing the painted element intersection rect=] given |element|.
+            1. [=list/Append=] a new [=contentful paint record=] with [=contentful paint record/element=] |element|, [=contentful paint record/intersectionRect=] |elementRect|, [=contentful paint record/imageRequest=] null, and [=contentful paint record/loadTime=] 0 to |records|.
+    1. Return |records|.
+
+    NOTE: This algorithm specifies the declarative set of all [=paintable=] and [=contentful=] content rendered in a rendering update. User agents do not need to materialize this list or re-evaluate elements whose content and geometry have not changed (or whose [=contentful paint record/intersectionRect=] is empty when no active consumer observes offscreen records, or when no observing consumer such as [[CONTAINER-TIMING]] is active, or when every observing consumer has already covered their painted area), provided the observable results are identical.
+
+    <p class="issue">Refining [=contentful paint record=] filtering, readiness, geometry, and text granularity — including whether to restrict reporting to content that became [=contentful=] or changed since the previous rendering update, whether to report raw {{Text}} nodes instead of containing-block elements, and generalizing [=contentful paint record/loadTime=] beyond images — is tracked in <a href="https://github.com/w3c/paint-timing/issues/136">issue #136</a> and <a href="https://github.com/w3c/paint-timing/issues/153">issue #153</a>.</p>
+</div>
+
 <h4 dfn export>Mark paint timing</h4>
 
 <div algorithm="Mark paint timing">
@@ -388,17 +436,21 @@ Reporting paint timing {#sec-reporting-paint-timing}
 
         NOTE: Steps 1–2 capture the timestamp at the start of the paint phase (the end of script, style, and layout work in [=update the rendering=]), whereas the following steps observe the results of painting |document|. The HTML Standard does not currently define a distinct paint step separating these phases in [=update the rendering=]; see <a href="https://github.com/w3c/paint-timing/issues/126">issue #126</a>.
 
-    1. Let |paintedImages| be a new [=ordered set=]
-    1. Let |paintedTextNodes| be a new [=ordered set=]
+    1. Let |contentfulPaints| be the result of [=collecting contentful paint records=] given |document|.
+    1. Let |newlyLoadedImages| be a new [=ordered set=].
+    1. Let |newlyPaintedTextElements| be a new [=ordered set=].
     1. [=list/For each=] |record| of |document|'s [=images pending rendering=]:
-        1. If |record|'s [=pending image record/request=] is [=available=] and ready to be painted, then [=set/append=] |record| to |paintedImages|.
-    1. [=list/For each=] |record| of |paintedImages|:
+        1. If |record|'s [=pending image record/request=] is [=available=] and ready to be painted, then [=set/append=] |record| to |newlyLoadedImages|.
+    1. [=list/For each=] |record| of |newlyLoadedImages|:
         1. [=list/Remove=] |record| from |document|'s [=images pending rendering=].
     1. For each {{Element}} |element| in |document|'s <a>descendants</a>:
         1. If |element| is contained in |document|'s <a>set of elements with rendered text</a>, continue.
         1. If |element|'s <a>set of owned text nodes</a> is empty, continue.
         1. [=set/Append=] |element| to |document|'s <a>set of elements with rendered text</a>.
-        1. [=set/Append=] |element| to |paintedTextNodes|.
+        1. [=set/Append=] |element| to |newlyPaintedTextElements|.
+
+        NOTE: |contentfulPaints| contains all [=paintable=] and [=contentful=] content rendered in this update (including partially [=available=] images and content painted in earlier updates), whereas |newlyLoadedImages| and |newlyPaintedTextElements| contain only the first paint of each image after it becomes [=sufficiently available=] and the first paint of each text-owning element outside its [=font block period=].
+
     1. Let |frameTimingInfo| be |document|'s [=current frame timing info=].
     1. Set |document|'s [=current frame timing info=] to null.
     1. If |document| [=should report first paint=], then:
@@ -414,9 +466,11 @@ Reporting paint timing {#sec-reporting-paint-timing}
         NOTE: Marking [=first paint=] is left to the user agent; user agents implementing paint timing are expected to at least mark [=first contentful paint=].
 
     1. [=Report largest contentful paint=] given |document|, |paintTimingInfo|,
-        |paintedImages| and |paintedTextNodes|.
+        |newlyLoadedImages| and |newlyPaintedTextElements|.
+    1. [=Report container timing=] given |document|, |paintTimingInfo|,
+        |contentfulPaints|, |newlyLoadedImages|, and |newlyPaintedTextElements|.
     1. [=Report element timing=] given |document|, |paintTimingInfo|,
-        |paintedImages| and |paintedTextNodes|.
+        |newlyLoadedImages| and |newlyPaintedTextElements|.
     1. [=Report event timing=] given |document|.
     1. If |frameTimingInfo| is not null, then [=queue a long animation frame entry=] given |document|, |frameTimingInfo|, and |paintTimingInfo|.
     1. Let |pendingEntries| be a [=list/clone=] of |document|'s [=pending paint-timed entries=].
@@ -494,6 +548,32 @@ Reporting paint timing {#sec-reporting-paint-timing}
 Common algorithms {#sec-common-algorithms}
 ------------------------------------------
 
+<h4 dfn export lt="compute the painted element intersection rect|computing the painted element intersection rect">Compute the painted element intersection rect</h4>
+
+<div algorithm="Compute the painted element intersection rect">
+
+    To [=compute the painted element intersection rect=] given an {{Element}} |element|, perform the following steps:
+
+    1. Let |intersectionRect| be the value returned by the [=intersection rect algorithm=] using |element| as the target and the viewport as the root.
+    1. Intersect |intersectionRect| with the [=visual viewport=].
+    1. Return |intersectionRect|.
+</div>
+
+<h4 dfn export lt="compute the painted text intersection rect|computing the painted text intersection rect">Compute the painted text intersection rect</h4>
+
+<div algorithm="Compute the painted text intersection rect">
+
+    To [=compute the painted text intersection rect=] given an {{Element}} |element|, perform the following steps:
+
+    1. Let |intersectionRect| be an empty {{DOMRectReadOnly}}.
+    1. [=set/For each=] {{Text}} node |text| of |element|'s [=set of owned text nodes=]:
+        1. Augment |intersectionRect| to be the smallest rectangle containing the border box of |text| and |intersectionRect|.
+    1. Intersect |intersectionRect| with the [=visual viewport=].
+    1. Return |intersectionRect|.
+
+    <p class="issue">Aligning the intersection rectangle calculation across consumers — including CSS transforms, image content rectangles, text box geometry, and viewport coordinate space — is tracked in <a href="https://github.com/w3c/largest-contentful-paint/issues/140">largest-contentful-paint#140</a>, <a href="https://github.com/w3c/largest-contentful-paint/issues/168">largest-contentful-paint#168</a>, <a href="https://github.com/w3c/element-timing/issues/33">element-timing#33</a>, and <a href="https://github.com/w3c/container-timing/issues/32">container-timing#32</a>.</p>
+</div>
+
 <h4 dfn export>Exposed for paint timing</h4>
 
 <div algorithm="Exposed for paint timing">
@@ -541,7 +621,7 @@ The optional nature of {{PaintTimingMixin/presentationTime}} and its additional 
 Image load timing {#sec-security-load-time}
 -------------------------------------------
 
-[=Process an image that finished loading=] records each [=pending image record=]'s [=pending image record/loadTime=] using [=current high resolution time=] (coarsened according to [[HR-TIME]]) when an image becomes [=completely available=].
+[=Process an image that finished loading=] records each [=pending image record=]'s [=pending image record/loadTime=] using [=current high resolution time=] (coarsened according to [[HR-TIME]]) when an image becomes [=sufficiently available=].
 Although downstream APIs expose this value for cross-origin images, [[RESOURCE-TIMING]] (via {{PerformanceResourceTiming/responseEnd}}) and image `load` event handlers already expose closely related approximations of when an image finishes loading.
 While the exact moment [=pending image record/loadTime=] is recorded can differ in practice from both {{PerformanceResourceTiming/responseEnd}} and when an asynchronous `load` handler runs (for example, when a user agent prioritizes rendering ahead of dispatching `load`, or when an already-loaded image is later inserted into the document), it falls within the same already-observable window and is not considered to introduce new cross-origin timing attacks.
 
