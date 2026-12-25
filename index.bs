@@ -140,11 +140,11 @@ An [=/element=] |target| is <dfn export>contentful</dfn> when one or more of the
 
 An [=/element=] is <dfn export>timing-eligible</dfn> if it is one of the following:
 
-* an <{img}> element representing a [=contentful image=].
+* an <{img}> element representing an [=available=] [=image=].
 * an <{image}> element inside an <{svg}> element.
 * a <{video}> element with a [=poster frame=].
-* an element has a 'background-image' which is a [=contentful image=].
-* a text node.
+* an element that has a 'background-image' which is a [=contentful image=].
+* an element that has a non-[=list/empty=] [=set of owned text nodes=].
 
 To compute the <dfn export>paintable bounding rect</dfn> of [=/element=] |target|, run the following steps:
     1. Let |boundingRect| be the result of running the {{Element/getBoundingClientRect()}} on |target|.
@@ -279,8 +279,8 @@ Note: The current language is vague since it does not point to specific
 algorithms. This can be made more rigorous when the corresponding processing
 models have a more unified processing model.
 
-Every {{Element}} has a list of <dfn>associated background image requests</dfn>
-which is initially an empty array. When the processing model for the {{Element}}
+Every {{Element}} has a [=/list=] of <dfn>associated background image requests</dfn>,
+initially empty. When the processing model for the {{Element}}
 <em>element</em>'s style requires a new image resource (to be displayed as
 background image), the <a>image request</a> created by the new resource is
 appended to <em>element</em>'s <a>associated background image requests</a>.
@@ -390,10 +390,10 @@ Reporting paint timing {#sec-reporting-paint-timing}
 
     1. Let |paintedImages| be a new [=ordered set=]
     1. Let |paintedTextNodes| be a new [=ordered set=]
-    1. For each |record| in |document|'s [=images pending rendering=] list:
-        1. If |record|'s [=pending image record/request=] is [=available=] and ready to be painted, then run the following steps:
-            1. Append |record| to |paintedImages|.
-            1. Remove |record| from |document|'s <a>images pending rendering</a> list.
+    1. [=list/For each=] |record| of |document|'s [=images pending rendering=]:
+        1. If |record|'s [=pending image record/request=] is [=available=] and ready to be painted, then [=set/append=] |record| to |paintedImages|.
+    1. [=list/For each=] |record| of |paintedImages|:
+        1. [=list/Remove=] |record| from |document|'s [=images pending rendering=].
     1. For each {{Element}} |element| in |document|'s <a>descendants</a>:
         1. If |element| is contained in |document|'s <a>set of elements with rendered text</a>, continue.
         1. If |element|'s <a>set of owned text nodes</a> is empty, continue.
@@ -487,7 +487,7 @@ Reporting paint timing {#sec-reporting-paint-timing}
         1. Set |newEntry|'s {{PerformanceEntry/entryType}} attribute to <code>"paint"</code>.
         1. Set |newEntry|'s {{PerformanceEntry/duration}} attribute to 0.
     1. [=Queue a paint-timed PerformanceEntry=] given |newEntry|.
-    1. [=list/Append=] |paintType| to |document|'s [=set of previously reported paints=].
+    1. [=set/Append=] |paintType| to |document|'s [=set of previously reported paints=].
 </div>
 
 
