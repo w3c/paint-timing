@@ -49,14 +49,6 @@ urlPrefix: https://drafts.csswg.org/css-values-4/; spec: CSS-VALUES-4;
     type: dfn; text: url valued; url: #url-value;
 urlPrefix: https://drafts.csswg.org/css-images-3/; spec: CSS-IMAGES-3;
     type: dfn; text: CSS image; url: #typedef-image;
-urlPrefix: https://w3c.github.io/container-timing/; spec: CONTAINER-TIMING;
-    type: dfn; text: flush container timing entries; url: #flush-container-timing-entries;
-urlPrefix: https://w3c.github.io/event-timing/; spec: EVENT-TIMING;
-    type: dfn; text: flush Event Timing entries; url: #flush-event-timing-entries;
-    type: dfn; text: record event timing fallback render time; url: #record-event-timing-fallback-render-time;
-    type: dfn; text: report event timing; url: #report-event-timing;
-urlPrefix: https://w3c.github.io/long-animation-frames/; spec: LONG-ANIMATION-FRAMES;
-    type: dfn; text: flush long animation frame entries; url: #flush-long-animation-frame-entries;
 </pre>
 
 Introduction {#intro}
