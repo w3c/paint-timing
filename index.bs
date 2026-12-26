@@ -434,9 +434,9 @@ Reporting paint timing {#sec-reporting-paint-timing}
         1. Let |presentationTime| be null.
         1. If the current animation frame was presented to the user:
             1. Set |presentationTime| to the [=current high resolution time=] given |window|.
-            1. If |document|'s [=environment settings object/cross-origin isolated capability=] is false, then:
+            1. If |window|'s [=relevant settings object=]'s [=environment settings object/cross-origin isolated capability=] is false, then:
                 1. Coarsen |presentationTime| to the next multiple of 4 milliseconds, or coarser.
-                1. Wait until the [=current high resolution time=] is |presentationTime|.
+                1. Wait until the [=current high resolution time=] given |window| is greater than or equal to |presentationTime|.
         1. [=Queue a global task=] on the [=performance timeline task source=] given |window| to [=flush paint timings=] given |document|, |paintTimingInfo|, |pendingEntries|, and |presentationTime|.
 
         NOTE: When presentation is aborted or cannot be measured, |paintTimingInfo|'s [=paint timing info/implementation-defined presentation time=] remains null, so {{PaintTimingMixin/presentationTime}} is null and {{PaintTimingMixin/renderTime}} falls back to {{PaintTimingMixin/paintTime}}. Implementations resolving presentation feedback asynchronously are expected to flush animation frames in order, including when a frame's presentation is aborted while an earlier frame is still pending.
@@ -522,10 +522,10 @@ Exposing paint and presentation timestamps—both directly via [=first contentfu
 Per-resource checks such as `Timing-Allow-Origin` are not an effective mitigation here, because all same-origin and cross-origin resources painted in the same rendering update share the same [=/paint timing info=].
 An attacker could therefore obtain the same frame timestamps via a co-painted same-origin element or by observing [=first contentful paint=] in a frame containing a cross-origin image.
 
-Instead, [=mark paint timing=] relies on timestamp coarsening and the document's [=environment settings object/cross-origin isolated capability=]:
+Instead, [=mark paint timing=] relies on timestamp coarsening and the document's [=relevant settings object=]'s [=environment settings object/cross-origin isolated capability=]:
 
 * {{PaintTimingMixin/paintTime}} ([=paint timing info/rendering update end time=]) is captured using [=current high resolution time=] and coarsened according to [[HR-TIME]]. It reflects the end of [=update the rendering=] on the main thread, which is already closely observable via {{ResizeObserver}}, {{IntersectionObserver}}, {{AnimationFrameProvider/requestAnimationFrame()}}, and post-render tasks (such as {{MessageChannel}} or timers).
-* When supported, {{PaintTimingMixin/presentationTime}} ([=paint timing info/implementation-defined presentation time=]) is additionally coarsened in [=mark paint timing=] to the next multiple of 4 milliseconds (or coarser) whenever the document's [=environment settings object/cross-origin isolated capability=] is false.
+* When supported, {{PaintTimingMixin/presentationTime}} ([=paint timing info/implementation-defined presentation time=]) is additionally coarsened in [=mark paint timing=] to the next multiple of 4 milliseconds (or coarser) whenever the document's [=relevant settings object=]'s [=environment settings object/cross-origin isolated capability=] is false.
 * When this additional coarsening applies, [=mark paint timing=] also delays queuing the task that flushes [=pending paint-timed entries=] until [=current high resolution time=] reaches that coarsened timestamp. This prevents scripts from recovering higher-resolution presentation timing by observing when {{PerformanceObserver}} callbacks run.
 * {{PaintTimingMixin/renderTime}} returns {{PaintTimingMixin/presentationTime}} when non-null and falls back to {{PaintTimingMixin/paintTime}} otherwise (or 0 if no rendering update occurred), so it exposes no additional timing information beyond those two timestamps.
 
