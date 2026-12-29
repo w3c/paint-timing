@@ -344,7 +344,8 @@ When the user agent paints a {{Text}} node |text| for the first time, it should 
 </div>
 
 <div algorithm="Flush pending paint frames">
-Whenever a {{Document}} |document|'s [=Document/visibility state=] becomes "<code>hidden</code>" or |document| ceases to be [=fully active=],
+When the steps to <a spec=html>update the visibility state</a> of a {{Document}} |document| set its [=Document/visibility state=] to "<code>hidden</code>",
+or when |document| ceases to be [=fully active=],
 run the following steps synchronously, before [[EVENT-TIMING]]'s steps to [=record event timing fallback render time=] for that change:
 
     1. Let |frames| be |document|'s [=pending paint frames=].
@@ -352,7 +353,8 @@ run the following steps synchronously, before [[EVENT-TIMING]]'s steps to [=reco
         1. [=Flush paint timings=] given |document|, |paintTimingInfo|, |frames|[|paintTimingInfo|], and null.
 
     NOTE: This flushes frames in paint order, including those whose [=flush paint timings=] task has been queued but has not yet run.
-    A <a event spec=html>visibilitychange</a> listener can retrieve the queued entries with {{PerformanceObserver/takeRecords()}}.
+    When HTML fires <a event spec=html>pagehide</a> during <a spec=html>unload</a>, it does so before updating the document's visibility state to hidden.
+    A <a event spec=html>visibilitychange</a> listener can use {{PerformanceObserver/takeRecords()}} to retrieve entries that were still pending at <a event spec=html>pagehide</a>.
 </div>
 
 
